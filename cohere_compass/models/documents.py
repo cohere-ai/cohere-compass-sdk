@@ -5,7 +5,7 @@ import uuid
 from dataclasses import field
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any, TypeAlias, cast
+from typing import Annotated, Any, Literal, TypeAlias, cast
 
 # 3rd party imports
 from pydantic import (
@@ -332,6 +332,43 @@ def permit_query(permit: GovernancePermit | None) -> dict[str, str]:
     return {"permit_id": str(permit.permit_id), "permit_rule": permit.rule} if permit else {}
 
 
+class GovernanceChange(BaseModel):
+    """The identity and SHA-256 fingerprint of an immutable service-owned instruction."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: uuid.UUID
+    resource: Annotated[str, StringConstraints(min_length=1)]
+    number: PositiveInt
+    instruction_hash: Annotated[str, StringConstraints(pattern="^[0-9a-f]{64}$")]
+
+
+class GovernanceStep(BaseModel):
+    """A saved change's next step, authorized by a current actor credential."""
+
+    model_config = ConfigDict(frozen=True)
+
+    actor: str = Field(repr=False)
+    change: GovernanceChange
+    phase: Literal["prepare", "apply", "publish"]
+
+
+class GovernanceReceipt(BaseModel):
+    """A receiver's confirmation of the requested phase on all its required copies."""
+
+    change: GovernanceChange
+    phase: Literal["prepare", "apply", "publish"]
+    copies: PositiveInt
+
+    @classmethod
+    def for_step(cls, response: object, step: GovernanceStep) -> "GovernanceReceipt":
+        """Validate a receipt and its binding to the requested change and phase."""
+        receipt = cls.model_validate(response)
+        if receipt.change != step.change or receipt.phase != step.phase:
+            raise ValueError("Compass receipt does not match the requested governance change and phase")
+        return receipt
+
+
 class GovernanceWrite(BaseModel):
     """Governance for a write: the writer's token, the label and when it expires."""
 
@@ -346,7 +383,7 @@ class UploadDocumentsInput(BaseModel):
     documents: list[ParseableDocument]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
-    governance: GovernanceWrite | None = None
+    governance: GovernanceWrite | GovernanceStep | None = None
 
 
 class UploadDocumentsResult(BaseModel):
@@ -362,7 +399,7 @@ class PutDocumentsInput(BaseModel):
     documents: list[Document]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
-    governance: GovernanceWrite | None = None
+    governance: GovernanceWrite | GovernanceStep | None = None
 
 
 class PutDocumentResult(BaseModel):
