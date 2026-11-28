@@ -60,6 +60,8 @@ from cohere_compass.models import (
     DirectSearchScrollInput,
     Document,
     GovernancePermit,
+    GovernanceReceipt,
+    GovernanceStep,
     GovernanceWrite,
     ParseableDocument,
     PutDocumentsInput,
@@ -1322,17 +1324,17 @@ class CompassClient:
         *,
         index_name: str,
         document_id: str,
-        governance: GovernanceWrite,
+        governance: GovernanceStep,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
-    ):
+    ) -> GovernanceReceipt:
         """
-        Relabel an indexed document's chunks, and set when they expire, in place.
+        Advance a saved governance change and return its matching copy receipt.
 
         :param index_name: The name of the index containing the document.
         :param document_id: The ID of the document to relabel.
-        :param governance: the writer's delegated token, the new label and expiry.
+        :param governance: a current actor credential, saved change and requested phase.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1341,7 +1343,8 @@ class CompassClient:
             client will be used.
 
         """
-        self._send_request(
+        governance = GovernanceStep.model_validate(governance)
+        result = self._send_request(
             api_name="set_document_governance",
             document_id=document_id,
             data=governance,
@@ -1350,6 +1353,7 @@ class CompassClient:
             retry_wait=retry_wait,
             timeout=timeout,
         )
+        return GovernanceReceipt.for_step(result.result, governance)
 
     def insert_doc(
         self,
@@ -1358,7 +1362,7 @@ class CompassClient:
         doc: CompassDocument,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | None = None,
+        governance: GovernanceWrite | GovernanceStep | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1371,7 +1375,7 @@ class CompassClient:
         :param authorized_groups: Optional list of groups authorized to access this
             document.
         :param merge_groups_on_conflict: Whether to merge groups on conflict.
-        :param governance: the writer's delegated token and the content's label.
+        :param governance: a labelled ingest or a saved change step.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1403,7 +1407,7 @@ class CompassClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | None = None,
+        governance: GovernanceWrite | GovernanceStep | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1426,7 +1430,7 @@ class CompassClient:
             These groups should exist in RBAC. Default will make the document public.
         :param merge_groups_on_conflict: When Document-level Security is enabled,
             allows merging authorized groups if document already exists.
-        :param governance: the writer's delegated token and the content's label.
+        :param governance: a labelled ingest or a saved change step.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1477,7 +1481,7 @@ class CompassClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | None = None,
+        governance: GovernanceWrite | GovernanceStep | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1501,7 +1505,7 @@ class CompassClient:
             These groups should exist in RBAC. Default will make the document public.
         :param merge_groups_on_conflict: When Document-level Security is enabled,
             allows merging authorized groups if document already exists.
-        :param governance: the writer's delegated token and the content's label.
+        :param governance: a labelled ingest or a saved change step.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1705,7 +1709,7 @@ class CompassClient:
         num_jobs: int | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | None = None,
+        governance: GovernanceWrite | GovernanceStep | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1726,7 +1730,7 @@ class CompassClient:
             documents public).
         :param merge_groups_on_conflict: Whether to merge groups when upserting
             documents with security.
-        :param governance: the writer's delegated token and the content's label.
+        :param governance: a labelled ingest or a saved change step.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
