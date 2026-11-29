@@ -60,10 +60,10 @@ from cohere_compass.models import (
     DirectSearchResponse,
     DirectSearchScrollInput,
     Document,
+    GovernanceChange,
     GovernancePermit,
     GovernanceReceipt,
     GovernanceStep,
-    GovernanceWrite,
     ParseableDocument,
     PutDocumentsInput,
     SearchChunksResponse,
@@ -1155,7 +1155,7 @@ class CompassAsyncClient:
         doc: CompassDocument,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1168,7 +1168,7 @@ class CompassAsyncClient:
         :param authorized_groups: Optional list of groups authorized to access this
             document.
         :param merge_groups_on_conflict: Whether to merge groups on conflict.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1200,7 +1200,7 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1223,7 +1223,7 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1274,7 +1274,7 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1299,7 +1299,7 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1510,7 +1510,7 @@ class CompassAsyncClient:
         num_jobs: int | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1533,7 +1533,7 @@ class CompassAsyncClient:
             documents public
         :param merge_groups_on_conflict: when doc level security enable, allow upserting
             documents with static groups
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default

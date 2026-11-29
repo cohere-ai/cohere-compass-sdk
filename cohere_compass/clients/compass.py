@@ -59,10 +59,10 @@ from cohere_compass.models import (
     DirectSearchResponse,
     DirectSearchScrollInput,
     Document,
+    GovernanceChange,
     GovernancePermit,
     GovernanceReceipt,
     GovernanceStep,
-    GovernanceWrite,
     ParseableDocument,
     PutDocumentsInput,
     SearchChunksResponse,
@@ -1362,7 +1362,7 @@ class CompassClient:
         doc: CompassDocument,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1375,7 +1375,7 @@ class CompassClient:
         :param authorized_groups: Optional list of groups authorized to access this
             document.
         :param merge_groups_on_conflict: Whether to merge groups on conflict.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1407,7 +1407,7 @@ class CompassClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1430,7 +1430,7 @@ class CompassClient:
             These groups should exist in RBAC. Default will make the document public.
         :param merge_groups_on_conflict: When Document-level Security is enabled,
             allows merging authorized groups if document already exists.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1481,7 +1481,7 @@ class CompassClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1505,7 +1505,7 @@ class CompassClient:
             These groups should exist in RBAC. Default will make the document public.
         :param merge_groups_on_conflict: When Document-level Security is enabled,
             allows merging authorized groups if document already exists.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1709,7 +1709,7 @@ class CompassClient:
         num_jobs: int | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceWrite | GovernanceStep | None = None,
+        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1730,7 +1730,7 @@ class CompassClient:
             documents public).
         :param merge_groups_on_conflict: Whether to merge groups when upserting
             documents with security.
-        :param governance: a labelled ingest or a saved change step.
+        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
