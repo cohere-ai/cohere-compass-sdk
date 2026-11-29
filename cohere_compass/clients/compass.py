@@ -210,7 +210,7 @@ API_DEFINITIONS = {
     ),
     "set_document_governance": (
         "POST",
-        "indexes/{index_name}/documents/{document_id}/_governance",
+        "indexes/{index_name}/documents/{document_id}/_change",
     ),
     "upload_documents": (
         "POST",
