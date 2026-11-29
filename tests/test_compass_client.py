@@ -2018,7 +2018,7 @@ def test_set_document_governance(client: CompassClient, respx_mock: MockRouter, 
     body: dict[str, Any] = {"change": _CHANGE.model_dump(mode="json"), "phase": "apply", "copies": 2}
     if field:
         (body if field in body else body["change"])[field] = value
-    route = respx_mock.post("http://test.com/v1/indexes/i/documents/d/_governance").mock(
+    route = respx_mock.post("http://test.com/v1/indexes/i/documents/d/_change").mock(
         return_value=httpx.Response(200, json=body)
     )
     if field:
