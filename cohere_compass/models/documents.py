@@ -3,7 +3,6 @@
 # Python imports
 import uuid
 from dataclasses import field
-from datetime import datetime
 from enum import Enum
 from typing import Annotated, Any, Literal, TypeAlias, cast
 
@@ -369,21 +368,13 @@ class GovernanceReceipt(BaseModel):
         return receipt
 
 
-class GovernanceWrite(BaseModel):
-    """Governance for a write: the writer's token, the label and when it expires."""
-
-    actor: str
-    label: dict[str, list[str]]
-    expires: datetime | None = None
-
-
 class UploadDocumentsInput(BaseModel):
     """A model for the input of a call to upload_documents API."""
 
     documents: list[ParseableDocument]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
-    governance: GovernanceWrite | GovernanceStep | None = None
+    governance: GovernanceChange | None = None
 
 
 class UploadDocumentsResult(BaseModel):
@@ -399,7 +390,7 @@ class PutDocumentsInput(BaseModel):
     documents: list[Document]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
-    governance: GovernanceWrite | GovernanceStep | None = None
+    governance: GovernanceChange | None = None
 
 
 class PutDocumentResult(BaseModel):

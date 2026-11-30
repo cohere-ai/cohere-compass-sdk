@@ -1,7 +1,7 @@
 import json
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Any, Literal, cast
 
 import httpx
@@ -26,7 +26,6 @@ from cohere_compass.models import (
     GovernanceChange,
     GovernancePermit,
     GovernanceStep,
-    GovernanceWrite,
     SearchFilter,
 )
 from cohere_compass.models.config import (
@@ -1950,7 +1949,6 @@ def test_upsert_synchronizer_409_propagated_to_caller(client: CompassClient, res
 
 _PERMIT = GovernancePermit(permit_id=uuid.UUID(int=1), rule="visible")
 _CHANGE = GovernanceChange(id=uuid.UUID(int=37), resource="file:d", number=37, instruction_hash="a" * 64)
-_WRITE = GovernanceWrite(actor="token", label={"marking": ["m"]}, expires=datetime(2027, 1, 1, tzinfo=timezone.utc))
 _STEP = GovernanceStep(actor="recovery-token", change=_CHANGE, phase="apply")
 _GOVERNED: dict[str, Callable[[CompassClient, Any], Any]] = {
     "search_documents": lambda c, p: c.search_documents(index_name="i", query="q", permit=p),
@@ -1978,15 +1976,14 @@ _GOVERNED: dict[str, Callable[[CompassClient, Any], Any]] = {
 @pytest.mark.parametrize(
     ("call", "governance"),
     [(name, None) for name in _GOVERNED]
-    + [(name, _WRITE if name.startswith(("insert", "upload")) else _PERMIT) for name in _GOVERNED]
-    + [(name, _STEP) for name in _GOVERNED if name.startswith(("insert", "upload"))],
+    + [(name, _CHANGE if name.startswith(("insert", "upload")) else _PERMIT) for name in _GOVERNED],
 )
 @respx.mock
 def test_governance(
     client: CompassClient,
     respx_mock: MockRouter,
     call: str,
-    governance: GovernancePermit | GovernanceWrite | GovernanceStep | None,
+    governance: GovernancePermit | GovernanceChange | None,
 ):
     route = respx_mock.route().mock(return_value=httpx.Response(400))
     with pytest.raises(CompassError):
@@ -2034,5 +2031,5 @@ def test_set_document_governance(client: CompassClient, respx_mock: MockRouter, 
 def test_set_document_governance_requires_change_before_request(client: CompassClient, respx_mock: MockRouter):
     route = respx_mock.route().mock(return_value=httpx.Response(200, json={}))
     with pytest.raises(ValidationError):
-        client.set_document_governance(index_name="i", document_id="d", governance=cast(GovernanceStep, _WRITE))
+        client.set_document_governance(index_name="i", document_id="d", governance=cast(GovernanceStep, _CHANGE))
     assert not route.called
