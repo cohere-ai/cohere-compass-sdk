@@ -60,10 +60,33 @@ class RetrievedChunk(BaseModel):
     governance: dict[str, list[str]] | None = None
 
 
+class RelevantSpan(BaseModel):
+    """A passage of one of a chunk's ``content`` fields that the rerank model found relevant to the query."""
+
+    field: str = Field(
+        default="text",
+        description="The content field the span is in, such as text. Servers that predate the field only "
+        "return spans in text.",
+    )
+    start: int = Field(description="Offset of the span's first character in content[field], in codepoints.")
+    end: int = Field(
+        description="Offset just past the span's last character, so the span is content[field][start:end]."
+    )
+    score: float = Field(description="How relevant the rerank model found the span, between 0 and 1.")
+    text: str = Field(description="The span's text.")
+
+
 class RetrievedScoredChunk(RetrievedChunk):
     """Chunk of a document retrieved from search API."""
 
     score: float
+    relevant_spans: list[RelevantSpan] | None = Field(
+        default=None,
+        description="The relevant passages of the chunk's content fields, in the order they appear in the text the "
+        "rerank model read; filter on field to use one field. None when the search did "
+        "not request relevant spans, did not rerank this chunk, or the server predates relevant spans; empty when "
+        "the chunk was reranked and no passage passed the threshold.",
+    )
 
 
 class RetrievedDocument(BaseModel):
@@ -127,6 +150,26 @@ class SearchFilter(BaseModel):
     value: Any
 
 
+class RelevantSpansInput(BaseModel):
+    """Options for returning the passages of each reranked chunk that the rerank model finds relevant."""
+
+    mode: Literal["enabled", "disabled"] = Field(
+        default="enabled", description='Whether to return relevant spans; "disabled" behaves as if not requested.'
+    )
+    threshold: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Only spans scoring above this value are returned. If not set, the rerank model's default is used.",
+    )
+    max_spans: int | None = Field(
+        default=None,
+        ge=1,
+        description="The most spans to return per chunk, keeping the highest-scoring ones. "
+        "If not set, all are returned.",
+    )
+
+
 class SearchInput(BaseModel):
     """Input to search APIs."""
 
@@ -136,6 +179,7 @@ class SearchInput(BaseModel):
     rerank_model: str | None = None
     governance: GovernancePermit | None = None
     group_scopes: list[str] | None = None
+    relevant_spans: RelevantSpansInput | None = None
 
 
 class SortBy(BaseModel):

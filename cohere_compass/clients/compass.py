@@ -68,6 +68,7 @@ from cohere_compass.models import (
     GovernanceStep,
     ParseableDocument,
     PutDocumentsInput,
+    RelevantSpansInput,
     SearchChunksResponse,
     SearchDocumentsResponse,
     SearchFilter,
@@ -1841,6 +1842,7 @@ class CompassClient:
         rerank_model: str | None = None,
         permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
+        relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1855,6 +1857,7 @@ class CompassClient:
                 rerank_model=rerank_model,
                 group_scopes=group_scopes,
                 governance=permit,
+                relevant_spans=relevant_spans,
             ),
             max_retries=max_retries,
             retry_wait=retry_wait,
@@ -1871,6 +1874,7 @@ class CompassClient:
         rerank_model: str | None = None,
         permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
+        relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1891,6 +1895,12 @@ class CompassClient:
             ``CompassAuthError`` (HTTP 403) when the caller holds none of them. If not
             provided, the search uses the caller's own groups plus public documents.
             Requires Compass 0.118.0 or later; older servers ignore it.
+        :param relevant_spans: when given with ``mode="enabled"``, each reranked chunk in
+            the results carries ``relevant_spans``: the passages of its ``content["text"]``
+            that the rerank model found relevant to the query. Requires a rerank model that
+            supports relevant spans (Rerank v5); with any other model the server answers
+            400, raised as ``CompassClientError``. If not provided, the field is left out of
+            the request and chunks carry ``relevant_spans=None``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1911,6 +1921,7 @@ class CompassClient:
             rerank_model=rerank_model,
             permit=permit,
             group_scopes=group_scopes,
+            relevant_spans=relevant_spans,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1928,6 +1939,7 @@ class CompassClient:
         rerank_model: str | None = None,
         permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
+        relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1948,6 +1960,12 @@ class CompassClient:
             ``CompassAuthError`` (HTTP 403) when the caller holds none of them. If not
             provided, the search uses the caller's own groups plus public documents.
             Requires Compass 0.118.0 or later; older servers ignore it.
+        :param relevant_spans: when given with ``mode="enabled"``, each reranked chunk in
+            the results carries ``relevant_spans``: the passages of its ``content["text"]``
+            that the rerank model found relevant to the query. Requires a rerank model that
+            supports relevant spans (Rerank v5); with any other model the server answers
+            400, raised as ``CompassClientError``. If not provided, the field is left out of
+            the request and chunks carry ``relevant_spans=None``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1968,6 +1986,7 @@ class CompassClient:
             rerank_model=rerank_model,
             permit=permit,
             group_scopes=group_scopes,
+            relevant_spans=relevant_spans,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
