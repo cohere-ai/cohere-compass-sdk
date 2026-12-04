@@ -1499,13 +1499,16 @@ def test_relevant_spans_input_rejects_out_of_range_options(threshold: float | No
         RelevantSpansInput(threshold=threshold, max_spans=max_spans)
 
 
+# The first span omits field, as servers that predate it send; the others name their field.
 SPANS_JSON = [
     {"start": 0, "end": 5, "score": 0.9, "text": "Hello"},
-    {"start": 13, "end": 18, "score": 0.6, "text": "world"},
+    {"field": "text", "start": 13, "end": 18, "score": 0.6, "text": "world"},
+    {"field": "meta", "start": 0, "end": 8, "score": 0.3, "text": "Greeting"},
 ]
 SPANS = [
-    RelevantSpan(start=0, end=5, score=0.9, text="Hello"),
-    RelevantSpan(start=13, end=18, score=0.6, text="world"),
+    RelevantSpan(field="text", start=0, end=5, score=0.9, text="Hello"),
+    RelevantSpan(field="text", start=13, end=18, score=0.6, text="world"),
+    RelevantSpan(field="meta", start=0, end=8, score=0.3, text="Greeting"),
 ]
 
 
@@ -1513,7 +1516,7 @@ def _chunk_json(chunk_id: str, spans: object) -> dict[str, Any]:
     chunk: dict[str, Any] = {
         "chunk_id": chunk_id,
         "score": 0.9,
-        "content": {"text": "Hello, there, world"},
+        "content": {"text": "Hello, there, world", "meta": "Greeting"},
         "parent_document_id": "doc1",
         "sort_id": 0,
         "path": "test.pdf",
