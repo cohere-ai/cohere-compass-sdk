@@ -59,10 +59,17 @@ class RetrievedChunk(BaseModel):
 
 
 class RelevantSpan(BaseModel):
-    """A passage of a chunk's ``content["text"]`` that the rerank model found relevant to the query."""
+    """A passage of one of a chunk's ``content`` fields that the rerank model found relevant to the query."""
 
-    start: int = Field(description="Offset of the span's first character in the chunk's content text, in codepoints.")
-    end: int = Field(description="Offset just past the span's last character, so the span is text[start:end].")
+    field: str = Field(
+        default="text",
+        description="The content field the span is in, such as text. Servers that predate the field only "
+        "return spans in text.",
+    )
+    start: int = Field(description="Offset of the span's first character in content[field], in codepoints.")
+    end: int = Field(
+        description="Offset just past the span's last character, so the span is content[field][start:end]."
+    )
     score: float = Field(description="How relevant the rerank model found the span, between 0 and 1.")
     text: str = Field(description="The span's text.")
 
@@ -73,7 +80,8 @@ class RetrievedScoredChunk(RetrievedChunk):
     score: float
     relevant_spans: list[RelevantSpan] | None = Field(
         default=None,
-        description="The relevant passages of the chunk's content text, ordered by start. None when the search did "
+        description="The relevant passages of the chunk's content fields, in the order they appear in the text the "
+        "rerank model read; filter on field to use one field. None when the search did "
         "not request relevant spans, did not rerank this chunk, or the server predates relevant spans; empty when "
         "the chunk was reranked and no passage passed the threshold.",
     )
