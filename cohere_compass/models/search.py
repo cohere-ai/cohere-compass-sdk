@@ -56,7 +56,7 @@ class RetrievedChunk(BaseModel):
     content: dict[str, Any]
     origin: dict[str, Any] | None = None
     assets_info: list[AssetInfo] | None = None
-    # An Atlas chunk's security label (data governance), tag id -> value ids; None for others.
+    # The chunk's security label (data governance), tag id -> value ids; None while governance is off.
     governance: dict[str, list[str]] | None = None
 
 
