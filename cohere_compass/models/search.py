@@ -56,7 +56,7 @@ class RetrievedChunk(BaseModel):
     content: dict[str, Any]
     origin: dict[str, Any] | None = None
     assets_info: list[AssetInfo] | None = None
-    # The chunk's security label (data governance), tag id -> value ids; None while governance is off.
+    # The chunk's security label (data governance), tag id -> value ids; None for an unlabelled chunk.
     governance: dict[str, list[str]] | None = None
 
 
