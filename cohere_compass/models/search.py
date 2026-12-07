@@ -76,6 +76,22 @@ class RelevantSpan(BaseModel):
     text: str = Field(description="The span's text.")
 
 
+class RelevantSpan(BaseModel):
+    """A passage of one of a chunk's ``content`` fields that the rerank model found relevant to the query."""
+
+    field: str = Field(
+        default="text",
+        description="The content field the span is in, such as text. Servers that predate the field only "
+        "return spans in text.",
+    )
+    start: int = Field(description="Offset of the span's first character in content[field], in codepoints.")
+    end: int = Field(
+        description="Offset just past the span's last character, so the span is content[field][start:end]."
+    )
+    score: float = Field(description="How relevant the rerank model found the span, between 0 and 1.")
+    text: str = Field(description="The span's text.")
+
+
 class RetrievedScoredChunk(RetrievedChunk):
     """Chunk of a document retrieved from search API."""
 
