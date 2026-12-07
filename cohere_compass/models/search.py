@@ -172,7 +172,11 @@ class SearchInput(BaseModel):
     """Input to search APIs."""
 
     query: str
-    top_k: int
+    top_k: int = Field(
+        description="Returns up to `top_k` results: documents from `_search`, chunks from `_search_chunks`. "
+        "You get fewer only when the search finds fewer distinct documents (chunks, for `_search_chunks`) "
+        "you can access."
+    )
     filters: list[SearchFilter] | None = None
     rerank_model: str | None = None
     group_scopes: list[str] | None = None
