@@ -2359,9 +2359,26 @@ def test_get_synchronizer_oauth_url(client: CompassClient):
     "http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync",
     200,
     response_body=_SYNCHRONIZER_BODY,
+    expected_request_body={"redrive_unprocessable": False},
 )
 def test_start_sync(client: CompassClient):
     result = client.start_sync(index_name="test_index", synchronizer_name="test_sync")
+    assert result.name == "test_sync"
+
+
+@mock_endpoint(
+    "POST",
+    "http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync",
+    200,
+    response_body=_SYNCHRONIZER_BODY,
+    expected_request_body={"redrive_unprocessable": True},
+)
+def test_start_sync_redrive_unprocessable(client: CompassClient):
+    result = client.start_sync(
+        index_name="test_index",
+        synchronizer_name="test_sync",
+        redrive_unprocessable=True,
+    )
     assert result.name == "test_sync"
 
 

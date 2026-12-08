@@ -108,6 +108,17 @@ class DataOriginResponse(BaseModel):
     data_origins: list[DataOrigin]
 
 
+class StartSyncRequest(BaseModel):
+    """Request body for starting a sync job."""
+
+    redrive_unprocessable: bool = Field(
+        default=False,
+        description="Retry files that earlier syncs skipped as unprocessable (too large, unsupported type, "
+        "hidden, or rejected during ingestion). By default Atlas keeps skipping them until they change at "
+        "the source.",
+    )
+
+
 class TreeRequest(BaseModel):
     """Request body for browsing a data origin's tree (e.g. folders)."""
 
