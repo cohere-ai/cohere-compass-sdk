@@ -64,11 +64,14 @@ def partition_documents(
             for error in doc.errors:
                 errors.append({doc.metadata.document_id: next(iter(error.values()))})
         else:
-            num_chunks += len(doc.chunks) if doc.status == CompassDocumentStatus.Success else 0
-            if num_chunks > max_chunks_per_request:
+            doc_chunks = len(doc.chunks)
+            if num_chunks + doc_chunks > max_chunks_per_request and (
+                len(request_block) > 0 or len(errors) > 0
+            ):
                 yield request_block, errors
                 request_block, errors = [], []
                 num_chunks = 0
+            num_chunks += doc_chunks
 
             request_block.append(
                 (
@@ -114,11 +117,14 @@ async def partition_documents_async(
             for error in doc.errors:
                 errors.append({doc.metadata.document_id: next(iter(error.values()))})
         else:
-            num_chunks += len(doc.chunks) if doc.status == CompassDocumentStatus.Success else 0
-            if num_chunks > max_chunks_per_request:
+            doc_chunks = len(doc.chunks)
+            if num_chunks + doc_chunks > max_chunks_per_request and (
+                len(request_block) > 0 or len(errors) > 0
+            ):
                 yield request_block, errors
                 request_block, errors = [], []
                 num_chunks = 0
+            num_chunks += doc_chunks
 
             request_block.append(
                 (
