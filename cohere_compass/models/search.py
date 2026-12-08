@@ -173,9 +173,9 @@ class SearchInput(BaseModel):
 
     query: str
     top_k: int = Field(
-        description="Returns up to `top_k` results: documents from `_search`, chunks from `_search_chunks`. "
-        "You get fewer only when the search finds fewer distinct documents (chunks, for `_search_chunks`) "
-        "you can access."
+        description="The most results to return. `_search_chunks` returns up to `top_k` chunks, fewer only when "
+        "the search finds fewer chunks you can access. `_search` returns the distinct documents among the best "
+        "`top_k` chunks, so it can return fewer than `top_k` documents."
     )
     filters: list[SearchFilter] | None = None
     rerank_model: str | None = None
