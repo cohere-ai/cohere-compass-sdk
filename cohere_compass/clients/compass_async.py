@@ -825,7 +825,7 @@ class CompassAsyncClient:
             api_name="start_sync",
             index_name=index_name,
             synchronizer_name=synchronizer_name,
-            data=StartSyncRequest(redrive_unprocessable=redrive_unprocessable),
+            data=StartSyncRequest(redrive_unprocessable=True) if redrive_unprocessable else None,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,

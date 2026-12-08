@@ -2354,16 +2354,14 @@ def test_get_synchronizer_oauth_url(client: CompassClient):
     assert result.auth_url == "https://idp.example.com/authorize?x=1"
 
 
-@mock_endpoint(
-    "POST",
-    "http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync",
-    200,
-    response_body=_SYNCHRONIZER_BODY,
-    expected_request_body={"redrive_unprocessable": False},
-)
-def test_start_sync(client: CompassClient):
+@respx.mock
+def test_start_sync(client: CompassClient, respx_mock: MockRouter):
+    route = respx_mock.post("http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync").mock(
+        return_value=httpx.Response(200, json=_SYNCHRONIZER_BODY)
+    )
     result = client.start_sync(index_name="test_index", synchronizer_name="test_sync")
     assert result.name == "test_sync"
+    assert route.calls.last.request.content == b""
 
 
 @mock_endpoint(
