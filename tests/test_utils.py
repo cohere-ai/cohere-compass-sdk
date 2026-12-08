@@ -19,6 +19,7 @@ from cohere_compass.utils.asyn import async_apply, async_map
 from cohere_compass.utils.documents import (
     generate_doc_id_from_bytes,
     partition_documents,
+    partition_documents_async,
 )
 from cohere_compass.utils.fs import open_document, scan_folder
 from cohere_compass.utils.iter import imap_parallel
@@ -396,3 +397,59 @@ def test_partition_exact_boundary():
     request_block, errors = partitions[0]
     assert len(request_block) == 2
     assert len(errors) == 0
+
+
+def test_partition_documents_respects_max_chunks_across_multiple_blocks():
+    docs = [
+        create_test_doc("doc1", 5),
+        create_test_doc("doc2", 6),
+        create_test_doc("doc3", 5),
+    ]
+
+    partitions = list(partition_documents(docs, max_chunks_per_request=10))
+
+    assert len(partitions) == 3
+    assert len(partitions[0][0]) == 1
+    assert partitions[0][0][0][1].document_id == "doc1"
+    assert len(partitions[1][0]) == 1
+    assert partitions[1][0][0][1].document_id == "doc2"
+    assert len(partitions[2][0]) == 1
+    assert partitions[2][0][0][1].document_id == "doc3"
+
+
+def test_partition_documents_single_doc_exceeding_max_chunks_does_not_yield_empty_block():
+    docs = [
+        create_test_doc("doc1", 15),
+        create_test_doc("doc2", 3),
+    ]
+
+    partitions = list(partition_documents(docs, max_chunks_per_request=10))
+
+    assert len(partitions) == 2
+    assert len(partitions[0][0]) == 1
+    assert partitions[0][0][0][1].document_id == "doc1"
+    assert len(partitions[1][0]) == 1
+    assert partitions[1][0][0][1].document_id == "doc2"
+
+
+@pytest.mark.asyncio
+async def test_partition_documents_async_respects_max_chunks():
+    docs = [
+        create_test_doc("doc1", 5),
+        create_test_doc("doc2", 6),
+        create_test_doc("doc3", 5),
+    ]
+
+    async def async_doc_gen():
+        for d in docs:
+            yield d
+
+    partitions = [p async for p in partition_documents_async(async_doc_gen(), max_chunks_per_request=10)]
+
+    assert len(partitions) == 3
+    assert len(partitions[0][0]) == 1
+    assert partitions[0][0][0][1].document_id == "doc1"
+    assert len(partitions[1][0]) == 1
+    assert partitions[1][0][0][1].document_id == "doc2"
+    assert len(partitions[2][0]) == 1
+    assert partitions[2][0][0][1].document_id == "doc3"
