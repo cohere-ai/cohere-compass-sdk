@@ -106,6 +106,7 @@ from cohere_compass.models.synchronizers import (
     GetSyncStatusResponse,
     ListSynchronizerResponse,
     OAuthResponse,
+    StartSyncRequest,
     SynchronizerResponse,
     TreeRequest,
     TreeResponse,
@@ -796,6 +797,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         synchronizer_name: str,
+        redrive_unprocessable: bool = False,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -805,6 +807,9 @@ class CompassAsyncClient:
 
         :param index_name: The index the synchronizer feeds.
         :param synchronizer_name: The synchronizer name.
+        :param redrive_unprocessable: Retry files that earlier syncs skipped as
+            unprocessable (too large, unsupported type, hidden, or rejected during
+            ingestion). A file that is still unprocessable is skipped again.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -820,6 +825,7 @@ class CompassAsyncClient:
             api_name="start_sync",
             index_name=index_name,
             synchronizer_name=synchronizer_name,
+            data=StartSyncRequest(redrive_unprocessable=True) if redrive_unprocessable else None,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
