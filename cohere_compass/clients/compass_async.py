@@ -65,8 +65,6 @@ from cohere_compass.models import (
     Document,
     GovernanceChange,
     GovernancePermit,
-    GovernanceReceipt,
-    GovernanceStep,
     ParseableDocument,
     PutDocumentsInput,
     RelevantSpansInput,
@@ -1121,42 +1119,6 @@ class CompassAsyncClient:
             retry_wait=retry_wait,
             timeout=timeout,
         )
-
-    async def set_document_governance(
-        self,
-        *,
-        index_name: str,
-        document_id: str,
-        governance: GovernanceStep,
-        max_retries: int | None = None,
-        retry_wait: timedelta | None = None,
-        timeout: timedelta | None = None,
-    ) -> GovernanceReceipt:
-        """
-        Advance a saved governance change and return its matching copy receipt.
-
-        :param index_name: The name of the index containing the document.
-        :param document_id: The ID of the document to relabel.
-        :param governance: a current actor credential, saved change and requested phase.
-        :param max_retries: Maximum number of retries for failed requests. If not
-            provided, the default from the client will be used.
-        :param retry_wait: Time to wait between retries. If not provided, the default
-            from the client will be used.
-        :param timeout: Request timeout duration. If not provided, the default from the
-            client will be used.
-
-        """
-        governance = GovernanceStep.model_validate(governance)
-        result = await self._send_request(
-            api_name="set_document_governance",
-            document_id=document_id,
-            data=governance,
-            index_name=index_name,
-            max_retries=max_retries,
-            retry_wait=retry_wait,
-            timeout=timeout,
-        )
-        return GovernanceReceipt.for_step(result.result, governance)
 
     async def insert_doc(
         self,

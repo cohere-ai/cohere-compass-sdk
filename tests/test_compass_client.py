@@ -26,7 +26,6 @@ from cohere_compass.models import (
     CompassDocument,
     GovernanceChange,
     GovernancePermit,
-    GovernanceStep,
     SearchFilter,
 )
 from cohere_compass.models.config import (
@@ -2441,7 +2440,6 @@ def test_upsert_synchronizer_409_propagated_to_caller(client: CompassClient, res
 
 _PERMIT = GovernancePermit(permit_id=uuid.UUID(int=1), rule="visible")
 _CHANGE = GovernanceChange(id=uuid.UUID(int=37), resource="file:d", number=37, instruction_hash="a" * 64)
-_STEP = GovernanceStep(actor="recovery-token", change=_CHANGE, phase="apply")
 _GOVERNED: dict[str, Callable[[CompassClient, Any], Any]] = {
     "search_documents": lambda c, p: c.search_documents(index_name="i", query="q", permit=p),
     "search_chunks": lambda c, p: c.search_chunks(index_name="i", query="q", permit=p),
@@ -2488,41 +2486,3 @@ def test_governance(
     else:
         body = json.loads(request.content)
         assert body.get("governance") == (governance.model_dump(mode="json", exclude_none=True) if governance else None)
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        (None, None),
-        ("id", str(uuid.UUID(int=38))),
-        ("resource", "file:other"),
-        ("number", 38),
-        ("instruction_hash", "b" * 64),
-        ("phase", "publish"),
-        ("copies", 0),
-        ("change", None),
-    ],
-)
-@respx.mock
-def test_set_document_governance(client: CompassClient, respx_mock: MockRouter, field: str | None, value: Any):
-    body: dict[str, Any] = {"change": _CHANGE.model_dump(mode="json"), "phase": "apply", "copies": 2}
-    if field:
-        (body if field in body else body["change"])[field] = value
-    route = respx_mock.post("http://test.com/v1/indexes/i/documents/d/_change").mock(
-        return_value=httpx.Response(200, json=body)
-    )
-    if field:
-        with pytest.raises(ValueError):
-            client.set_document_governance(index_name="i", document_id="d", governance=_STEP)
-    else:
-        receipt = client.set_document_governance(index_name="i", document_id="d", governance=_STEP)
-        assert receipt.change == _CHANGE and receipt.phase == "apply" and receipt.copies == 2
-    assert json.loads(route.calls.last.request.content) == _STEP.model_dump(mode="json")
-
-
-@respx.mock
-def test_set_document_governance_requires_change_before_request(client: CompassClient, respx_mock: MockRouter):
-    route = respx_mock.route().mock(return_value=httpx.Response(200, json={}))
-    with pytest.raises(ValidationError):
-        client.set_document_governance(index_name="i", document_id="d", governance=cast(GovernanceStep, _CHANGE))
-    assert not route.called

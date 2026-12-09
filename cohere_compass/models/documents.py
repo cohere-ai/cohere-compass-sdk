@@ -331,7 +331,7 @@ class GovernancePermit(BaseModel):
     """A governance permit for a read: Compass returns only what the permit's rule allows."""
 
     permit_id: uuid.UUID
-    rule: str
+    rule: Literal["visible", "fits"] = "visible"
 
 
 def permit_query(permit: GovernancePermit | None) -> dict[str, str]:
@@ -348,32 +348,6 @@ class GovernanceChange(BaseModel):
     resource: Annotated[str, StringConstraints(min_length=1)]
     number: PositiveInt
     instruction_hash: Annotated[str, StringConstraints(pattern="^[0-9a-f]{64}$")]
-
-
-class GovernanceStep(BaseModel):
-    """A saved change's next step, authorized by a current actor credential."""
-
-    model_config = ConfigDict(frozen=True)
-
-    actor: str = Field(repr=False)
-    change: GovernanceChange
-    phase: Literal["prepare", "apply", "publish"]
-
-
-class GovernanceReceipt(BaseModel):
-    """A receiver's confirmation of the requested phase on all its required copies."""
-
-    change: GovernanceChange
-    phase: Literal["prepare", "apply", "publish"]
-    copies: PositiveInt
-
-    @classmethod
-    def for_step(cls, response: object, step: GovernanceStep) -> "GovernanceReceipt":
-        """Validate a receipt and its binding to the requested change and phase."""
-        receipt = cls.model_validate(response)
-        if receipt.change != step.change or receipt.phase != step.phase:
-            raise ValueError("Compass receipt does not match the requested governance change and phase")
-        return receipt
 
 
 class UploadDocumentsInput(BaseModel):
