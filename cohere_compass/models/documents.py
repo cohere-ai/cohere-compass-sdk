@@ -4,7 +4,7 @@
 import uuid
 from dataclasses import field
 from enum import Enum
-from typing import Annotated, Any, TypeAlias, cast
+from typing import Annotated, Any, Literal, TypeAlias, cast
 
 # 3rd party imports
 from pydantic import (
@@ -327,12 +327,36 @@ class ParseableDocument(BaseModel):
         return self
 
 
+class GovernancePermit(BaseModel):
+    """A governance permit for a read: Compass returns only what the permit's rule allows."""
+
+    permit_id: uuid.UUID
+    rule: Literal["visible", "fits"] = "visible"
+
+
+def permit_query(permit: GovernancePermit | None) -> dict[str, str]:
+    """Return the query parameters that name `permit` on a read by id."""
+    return {"permit_id": str(permit.permit_id), "permit_rule": permit.rule} if permit else {}
+
+
+class GovernanceChange(BaseModel):
+    """The identity and SHA-256 fingerprint of an immutable service-owned instruction."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: uuid.UUID
+    resource: Annotated[str, StringConstraints(min_length=1)]
+    number: PositiveInt
+    instruction_hash: Annotated[str, StringConstraints(pattern="^[0-9a-f]{64}$")]
+
+
 class UploadDocumentsInput(BaseModel):
     """A model for the input of a call to upload_documents API."""
 
     documents: list[ParseableDocument]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
+    governance: GovernanceChange | None = None
 
 
 class UploadDocumentsResult(BaseModel):
@@ -348,6 +372,7 @@ class PutDocumentsInput(BaseModel):
     documents: list[Document]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
+    governance: GovernanceChange | None = None
 
 
 class PutDocumentResult(BaseModel):
