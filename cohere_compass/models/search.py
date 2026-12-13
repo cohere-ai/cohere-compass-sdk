@@ -7,7 +7,7 @@ from typing import Any, Literal, cast
 # 3rd party imports
 from pydantic import BaseModel, Field, model_validator
 
-from cohere_compass.models.documents import AssetType, GovernancePermit
+from cohere_compass.models.documents import AssetType
 
 
 class VisualElement(BaseModel):
@@ -177,7 +177,6 @@ class SearchInput(BaseModel):
     top_k: int
     filters: list[SearchFilter] | None = None
     rerank_model: str | None = None
-    governance: GovernancePermit | None = None
     group_scopes: list[str] | None = None
     relevant_spans: RelevantSpansInput | None = None
 
@@ -196,7 +195,6 @@ class DirectSearchInput(BaseModel):
     size: int
     sort_by: list[SortBy] | None = None
     scroll: str | None = None
-    governance: GovernancePermit | None = None
     group_scopes: list[str] | None = None
 
 
@@ -205,7 +203,6 @@ class DirectSearchScrollInput(BaseModel):
 
     scroll_id: str
     scroll: str
-    governance: GovernancePermit | None = None
 
 
 class DirectSearchResponse(BaseModel):
@@ -222,7 +219,6 @@ class CountInput(BaseModel):
     group_by: str | None = None
     group_size: int = 100
     group_scopes: list[str] | None = None
-    governance: GovernancePermit | None = None
 
 
 class CountBucket(BaseModel):
