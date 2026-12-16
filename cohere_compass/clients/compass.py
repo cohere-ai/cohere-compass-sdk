@@ -1827,7 +1827,9 @@ class CompassClient:
 
         :param index_name: the name of the index
         :param query: the search query
-        :param top_k: the number of documents to return
+        :param top_k: the most documents to return: the distinct documents among the best
+            ``top_k`` chunks you can access, so you can get fewer than ``top_k`` even when
+            more documents match.
         :param filters: the search filters to apply
         :param rerank_model: the model to use for reranking the results
         :param group_scopes: 1 to 2,000 Compass group names, each exactly as it appears
@@ -1889,7 +1891,8 @@ class CompassClient:
 
         :param index_name: the name of the index
         :param query: the search query
-        :param top_k: the number of chunks to return
+        :param top_k: the most chunks to return. You get fewer only when the search finds
+            fewer chunks you can access.
         :param filters: the search filters to apply
         :param rerank_model: the model to use for reranking the results
         :param group_scopes: 1 to 2,000 Compass group names, each exactly as it appears
