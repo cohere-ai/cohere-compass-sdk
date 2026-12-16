@@ -59,6 +59,7 @@ from cohere_compass.models.search import (
     CountValue,
     RelevantSpan,
     RelevantSpansInput,
+    RetrievalInput,
     SortBy,
     VisualElement,
 )
@@ -1497,6 +1498,51 @@ def test_search_without_relevant_spans_omits_them_from_body(
 def test_relevant_spans_input_rejects_out_of_range_options(threshold: float | None, max_spans: int | None):
     with pytest.raises(ValidationError):
         RelevantSpansInput(threshold=threshold, max_spans=max_spans)
+
+
+@pytest.mark.parametrize(("method_name", "path"), RERANKED_SEARCHES)
+@respx.mock
+def test_search_with_retrieval_sends_it_in_body(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    path: str,
+):
+    route = respx_mock.post(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json={"hits": []})
+    )
+
+    getattr(client, method_name)(
+        index_name="test_index", query="test query", retrieval=RetrievalInput(max_chunks_per_document=2)
+    )
+
+    assert json.loads(route.calls.last.request.content)["retrieval"] == {"max_chunks_per_document": 2}
+
+
+@pytest.mark.parametrize(("method_name", "path"), RERANKED_SEARCHES)
+@respx.mock
+def test_search_without_retrieval_omits_it_from_body(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    path: str,
+):
+    """Searches without retrieval leave the field out of the body, so older servers see the same request."""
+    route = respx_mock.post(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json={"hits": []})
+    )
+
+    getattr(client, method_name)(index_name="test_index", query="test query")
+
+    assert "retrieval" not in json.loads(route.calls.last.request.content)
+
+
+@pytest.mark.parametrize(
+    "max_chunks_per_document", [0, -1, 1.5, "2", True], ids=["0", "negative", "float", "str", "bool"]
+)
+def test_retrieval_input_rejects_invalid_max_chunks_per_document(max_chunks_per_document: Any):
+    with pytest.raises(ValidationError):
+        RetrievalInput(max_chunks_per_document=max_chunks_per_document)
 
 
 # The first span omits field, as servers that predate it send; the others name their field.

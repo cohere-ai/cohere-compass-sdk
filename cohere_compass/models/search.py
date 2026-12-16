@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Any, Literal, cast
 
 # 3rd party imports
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from cohere_compass.models.documents import AssetType
 
@@ -168,6 +168,19 @@ class RelevantSpansInput(BaseModel):
     )
 
 
+class RetrievalInput(BaseModel):
+    """Options for how a search gathers its results."""
+
+    max_chunks_per_document: StrictInt | None = Field(
+        default=None,
+        ge=1,
+        description="The most chunks one document may contribute to the results, keeping its highest-scoring "
+        "chunks. Applied before the cut to `top_k`, so on `_search_chunks` the results spread across more "
+        "documents, and on `_search` it bounds the chunks each document carries; at 1, the cut keeps `top_k` "
+        "distinct documents when the search finds that many. If not set, there is no cap.",
+    )
+
+
 class SearchInput(BaseModel):
     """Input to search APIs."""
 
@@ -181,6 +194,7 @@ class SearchInput(BaseModel):
     rerank_model: str | None = None
     group_scopes: list[str] | None = None
     relevant_spans: RelevantSpansInput | None = None
+    retrieval: RetrievalInput | None = None
 
 
 class SortBy(BaseModel):
