@@ -39,9 +39,11 @@ from cohere_compass.models.documents import (
     DeleteDocumentResult,
     DeleteDocumentsResult,
     DeleteDocumentStatus,
+    Document,
     DocumentAttributes,
     ParseableDocument,
     ParseableDocumentConfig,
+    PutDocumentsInput,
     UploadDocumentsResult,
 )
 from cohere_compass.models.indexes import (
@@ -59,6 +61,7 @@ from cohere_compass.models.search import (
     CountValue,
     RelevantSpan,
     RelevantSpansInput,
+    RetrievedDocument,
     SortBy,
     VisualElement,
 )
@@ -1431,6 +1434,94 @@ def test_search_without_group_scopes_omits_them_from_body(
     getattr(client, method_name)(index_name="test_index", group_scopes=None, **search_kwargs)
 
     assert "group_scopes" not in json.loads(route.calls.last.request.content)
+
+
+GROUP_SCOPED_READS = [
+    pytest.param("get_document", {"document_id": "d"}, "documents/d", id="get_document"),
+    pytest.param("get_document_asset", {"document_id": "d", "asset_id": "a"}, "documents/d/assets/a", id="asset"),
+    pytest.param(
+        "get_visual_element",
+        {"document_id": "d", "asset_id": "a", "x0": 0, "y0": 0, "x1": 1, "y1": 1},
+        "documents/d/assets/a",
+        id="visual_element",
+    ),
+    pytest.param(
+        "get_media_clip",
+        {"document_id": "d", "asset_id": "a", "start_time": 0, "end_time": 1},
+        "documents/d/assets/a",
+        id="media_clip",
+    ),
+]
+DOCUMENT_JSON: dict[str, Any] = {
+    "document": {"document_id": "d", "path": "p", "parent_document_id": "d", "content": {}, "chunks": []}
+}
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+@pytest.mark.parametrize("group_scopes", [["group-b", "group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_reads_by_id_send_group_scopes_in_query(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    kwargs: dict[str, Any],
+    path: str,
+    group_scopes: list[str] | None,
+):
+    """Reads by id send each scope as a group_scopes query parameter, and none without them."""
+    route = respx_mock.get(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json=DOCUMENT_JSON)
+    )
+
+    getattr(client, method_name)(index_name="test_index", group_scopes=group_scopes, **kwargs)
+
+    assert route.calls.last.request.url.params.get_list("group_scopes") == (group_scopes or [])
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+def test_reads_by_id_refuse_empty_group_scopes(
+    client: CompassClient, method_name: str, kwargs: dict[str, Any], path: str
+):
+    """An empty list can't be sent in a query string, so it is refused rather than read unscoped."""
+    with pytest.raises(ValueError, match="at least one group"):
+        getattr(client, method_name)(index_name="test_index", group_scopes=[], **kwargs)
+
+
+@pytest.mark.parametrize("group_scopes", [["group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_presigned_urls_send_group_scopes_in_body(
+    client: CompassClient, respx_mock: MockRouter, group_scopes: list[str] | None
+):
+    """Presigned URL requests carry group_scopes in the body, and leave it out without them."""
+    route = respx_mock.post("http://test.com/v1/indexes/test_index/assets/_presigned_urls").mock(
+        return_value=httpx.Response(200, json={"asset_urls": []})
+    )
+
+    client.get_asset_presigned_urls(
+        index_name="test_index",
+        assets=[AssetPresignedUrlRequest(document_id="d", asset_id=uuid.uuid4())],
+        group_scopes=group_scopes,
+    )
+
+    assert json.loads(route.calls.last.request.content).get("group_scopes") == group_scopes
+
+
+def test_documents_carry_clearance_groups_and_visibility_window():
+    """Documents written and read carry clearance_groups and the visibility window."""
+    doc = Document(
+        document_id="d",
+        path="p",
+        parent_document_id="d",
+        content={},
+        chunks=[],
+        clearance_groups=["governance/label:level=bell"],
+        visible_until=1_800_000_000,
+    )
+    sent = PutDocumentsInput(documents=[doc]).model_dump(mode="json", exclude_none=True)["documents"][0]
+    assert (sent["clearance_groups"], sent["visible_until"]) == (["governance/label:level=bell"], 1_800_000_000)
+    assert "visible_from" not in sent
+    read = RetrievedDocument.model_validate(DOCUMENT_JSON["document"] | {"clearance_groups": ["g"], "visible_until": 5})
+    assert (read.clearance_groups, read.visible_from, read.visible_until) == (["g"], None, 5)
 
 
 RERANKED_SEARCHES = [

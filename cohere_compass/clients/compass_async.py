@@ -99,7 +99,7 @@ from cohere_compass.models.indexes import (
     ListIndexesResponse,
     RetentionPolicy,
 )
-from cohere_compass.models.search import GetDocumentResponse, RetrievedDocument, SortBy
+from cohere_compass.models.search import GetDocumentResponse, RetrievedDocument, SortBy, group_scopes_query
 from cohere_compass.models.synchronizers import (
     DataOriginResponse,
     GetLatestSyncJobResponse,
@@ -1023,6 +1023,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         document_id: str,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1032,6 +1033,9 @@ class CompassAsyncClient:
 
         :param index_name: the name of the index
         :param document_id: the id of the document
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. If not provided, the read uses the caller's own groups.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1045,6 +1049,7 @@ class CompassAsyncClient:
             api_name="get_document",
             document_id=document_id,
             index_name=index_name,
+            query_params=group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1742,6 +1747,7 @@ class CompassAsyncClient:
         index_name: str,
         document_id: str,
         asset_id: str,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1752,6 +1758,9 @@ class CompassAsyncClient:
         :param index_name: the name of the index
         :param document_id: the id of the document
         :param asset_id: the id of the asset
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. If not provided, the read uses the caller's own groups.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1777,6 +1786,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
+            query_params=group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1789,6 +1799,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         assets: list[AssetPresignedUrlRequest],
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1803,6 +1814,9 @@ class CompassAsyncClient:
         :param index_name: the name of the index
         :param assets: list of AssetPresignedUrlRequest objects containing document_id
             and asset_id pairs.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. If not provided, the read uses the caller's own groups.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1820,7 +1834,7 @@ class CompassAsyncClient:
             CompassClientError: if the request body is malformed.
 
         """
-        request_data = GetAssetPresignedUrlsRequest(assets=assets)
+        request_data = GetAssetPresignedUrlsRequest(assets=assets, group_scopes=group_scopes)
 
         result = await self._send_request(
             api_name="get_asset_presigned_urls",
@@ -2080,6 +2094,7 @@ class CompassAsyncClient:
         y0: int,
         x1: int,
         y1: int,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2094,6 +2109,9 @@ class CompassAsyncClient:
         :param y0: the y coordinate of the top left corner of the bounding box
         :param x1: the x coordinate of the bottom right corner of the bounding box
         :param y1: the y coordinate of the bottom right corner of the bounding box
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. If not provided, the read uses the caller's own groups.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2114,7 +2132,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
-            query_params={"x0": x0, "y0": y0, "x1": x1, "y1": y1},
+            query_params={"x0": x0, "y0": y0, "x1": x1, "y1": y1} | group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -2130,6 +2148,7 @@ class CompassAsyncClient:
         asset_id: str,
         start_time: float,
         end_time: float,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2146,6 +2165,9 @@ class CompassAsyncClient:
         :param asset_id: the id of the asset
         :param start_time: start time in seconds for the clip
         :param end_time: end time in seconds for the clip
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. If not provided, the read uses the caller's own groups.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2168,7 +2190,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
-            query_params={"start_time": start_time, "end_time": end_time},
+            query_params={"start_time": start_time, "end_time": end_time} | group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,

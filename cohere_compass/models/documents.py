@@ -275,6 +275,13 @@ class Document(BaseModel):
     chunks: list[Chunk]
     index_fields: list[str] | None = None
     authorized_groups: list[str] | None = None
+    # Readers must hold every one of these groups, on top of authorized_groups (Compass's
+    # ENABLE_CLEARANCE_GROUPS); None keeps the stored ones, [] removes them.
+    clearance_groups: list[str] | None = None
+    # Readers see the document from visible_from until before visible_until, in Unix
+    # seconds (Compass's ENABLE_VISIBILITY_WINDOW); None leaves that end open.
+    visible_from: int | None = None
+    visible_until: int | None = None
 
 
 class DocumentAttributes(BaseModel):
@@ -467,6 +474,7 @@ class GetAssetPresignedUrlsRequest(BaseModel):
     """A model for the input of a call to get_asset_presigned_urls API."""
 
     assets: list[AssetPresignedUrlRequest]
+    group_scopes: list[str] | None = None
 
 
 class AssetPresignedUrlDetails(BaseModel):
