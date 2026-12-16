@@ -340,6 +340,10 @@ class UploadDocumentsInput(BaseModel):
     documents: list[ParseableDocument]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
+    # As on Document, for every uploaded document.
+    clearance_groups: list[str] | None = None
+    visible_from: int | None = None
+    visible_until: int | None = None
 
 
 class UploadDocumentsResult(BaseModel):

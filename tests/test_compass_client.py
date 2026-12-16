@@ -1148,16 +1148,20 @@ def test_upload_document_with_authorized_groups(client: CompassClient, respx_moc
         content_type=ContentTypeEnum.ApplicationPdf,
         document_id=document_id,
         authorized_groups=["group1", "group2"],
+        clearance_groups=["governance/label:level=bell"],
+        visible_until=1_800_000_000,
     )
 
     assert route.called
     assert result == UploadDocumentsResult(upload_id=upload_id, document_ids=[document_id])
 
-    # Verify the request payload includes authorized_groups
-    request = route.calls.last.request
-    request_body = json.loads(request.content)
-    assert "authorized_groups" in request_body
-    assert request_body["authorized_groups"] == ["group1", "group2"]
+    body = json.loads(route.calls.last.request.content)
+    assert (body["authorized_groups"], body["clearance_groups"], body["visible_until"]) == (
+        ["group1", "group2"],
+        ["governance/label:level=bell"],
+        1_800_000_000,
+    )
+    assert "visible_from" not in body
 
 
 @pytest.mark.parametrize(
