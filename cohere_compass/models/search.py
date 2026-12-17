@@ -96,11 +96,6 @@ class RetrievedDocument(BaseModel):
     content: dict[str, Any]
     index_fields: list[str] | None = None
     authorized_groups: list[str] | None = None
-    # Readers must hold every one of these groups (Compass's ENABLE_CLEARANCE_GROUPS).
-    clearance_groups: list[str] | None = None
-    # Readers see the document from visible_from until before visible_until, in Unix seconds.
-    visible_from: int | None = None
-    visible_until: int | None = None
     chunks: list[RetrievedChunk]
 
 

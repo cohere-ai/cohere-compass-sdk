@@ -1168,9 +1168,6 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        clearance_groups: list[str] | None = None,
-        visible_from: int | None = None,
-        visible_until: int | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1193,10 +1190,6 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param clearance_groups: Groups readers must all hold, on top of
-            authorized_groups (Compass's ENABLE_CLEARANCE_GROUPS).
-        :param visible_from: Unix seconds from which readers see the document.
-        :param visible_until: Unix seconds before which readers see the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1225,9 +1218,6 @@ class CompassAsyncClient:
                 documents=[doc],
                 authorized_groups=authorized_groups,
                 merge_groups_on_conflict=merge_groups_on_conflict,
-                clearance_groups=clearance_groups,
-                visible_from=visible_from,
-                visible_until=visible_until,
             ),
             index_name=index_name,
             max_retries=max_retries,
@@ -1249,9 +1239,6 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        clearance_groups: list[str] | None = None,
-        visible_from: int | None = None,
-        visible_until: int | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1276,10 +1263,6 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param clearance_groups: Groups readers must all hold, on top of
-            authorized_groups (Compass's ENABLE_CLEARANCE_GROUPS).
-        :param visible_from: Unix seconds from which readers see the document.
-        :param visible_until: Unix seconds before which readers see the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1306,9 +1289,6 @@ class CompassAsyncClient:
                 documents=[doc],
                 authorized_groups=authorized_groups,
                 merge_groups_on_conflict=merge_groups_on_conflict,
-                clearance_groups=clearance_groups,
-                visible_from=visible_from,
-                visible_until=visible_until,
             ),
             index_name=index_name,
             max_retries=max_retries,

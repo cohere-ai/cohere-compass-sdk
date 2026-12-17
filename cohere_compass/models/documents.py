@@ -275,13 +275,6 @@ class Document(BaseModel):
     chunks: list[Chunk]
     index_fields: list[str] | None = None
     authorized_groups: list[str] | None = None
-    # Readers must hold every one of these groups, on top of authorized_groups (Compass's
-    # ENABLE_CLEARANCE_GROUPS); None keeps the stored ones, [] removes them.
-    clearance_groups: list[str] | None = None
-    # Readers see the document from visible_from until before visible_until, in Unix
-    # seconds (Compass's ENABLE_VISIBILITY_WINDOW); None leaves that end open.
-    visible_from: int | None = None
-    visible_until: int | None = None
 
 
 class DocumentAttributes(BaseModel):
@@ -340,10 +333,6 @@ class UploadDocumentsInput(BaseModel):
     documents: list[ParseableDocument]
     authorized_groups: list[str] | None = None
     merge_groups_on_conflict: bool = False
-    # As on Document, for every uploaded document.
-    clearance_groups: list[str] | None = None
-    visible_from: int | None = None
-    visible_until: int | None = None
 
 
 class UploadDocumentsResult(BaseModel):

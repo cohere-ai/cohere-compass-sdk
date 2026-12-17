@@ -39,11 +39,9 @@ from cohere_compass.models.documents import (
     DeleteDocumentResult,
     DeleteDocumentsResult,
     DeleteDocumentStatus,
-    Document,
     DocumentAttributes,
     ParseableDocument,
     ParseableDocumentConfig,
-    PutDocumentsInput,
     UploadDocumentsResult,
 )
 from cohere_compass.models.indexes import (
@@ -61,7 +59,6 @@ from cohere_compass.models.search import (
     CountValue,
     RelevantSpan,
     RelevantSpansInput,
-    RetrievedDocument,
     SortBy,
     VisualElement,
 )
@@ -1148,20 +1145,16 @@ def test_upload_document_with_authorized_groups(client: CompassClient, respx_moc
         content_type=ContentTypeEnum.ApplicationPdf,
         document_id=document_id,
         authorized_groups=["group1", "group2"],
-        clearance_groups=["governance/label:level=bell"],
-        visible_until=1_800_000_000,
     )
 
     assert route.called
     assert result == UploadDocumentsResult(upload_id=upload_id, document_ids=[document_id])
 
-    body = json.loads(route.calls.last.request.content)
-    assert (body["authorized_groups"], body["clearance_groups"], body["visible_until"]) == (
-        ["group1", "group2"],
-        ["governance/label:level=bell"],
-        1_800_000_000,
-    )
-    assert "visible_from" not in body
+    # Verify the request payload includes authorized_groups
+    request = route.calls.last.request
+    request_body = json.loads(request.content)
+    assert "authorized_groups" in request_body
+    assert request_body["authorized_groups"] == ["group1", "group2"]
 
 
 @pytest.mark.parametrize(
@@ -1508,24 +1501,6 @@ def test_presigned_urls_send_group_scopes_in_body(
     )
 
     assert json.loads(route.calls.last.request.content).get("group_scopes") == group_scopes
-
-
-def test_documents_carry_clearance_groups_and_visibility_window():
-    """Documents written and read carry clearance_groups and the visibility window."""
-    doc = Document(
-        document_id="d",
-        path="p",
-        parent_document_id="d",
-        content={},
-        chunks=[],
-        clearance_groups=["governance/label:level=bell"],
-        visible_until=1_800_000_000,
-    )
-    sent = PutDocumentsInput(documents=[doc]).model_dump(mode="json", exclude_none=True)["documents"][0]
-    assert (sent["clearance_groups"], sent["visible_until"]) == (["governance/label:level=bell"], 1_800_000_000)
-    assert "visible_from" not in sent
-    read = RetrievedDocument.model_validate(DOCUMENT_JSON["document"] | {"clearance_groups": ["g"], "visible_until": 5})
-    assert (read.clearance_groups, read.visible_from, read.visible_until) == (["g"], None, 5)
 
 
 RERANKED_SEARCHES = [
