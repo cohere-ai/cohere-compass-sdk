@@ -7,7 +7,7 @@ from typing import Any, Literal, cast
 # 3rd party imports
 from pydantic import BaseModel, Field, model_validator
 
-from cohere_compass.models.documents import AssetType, GovernancePermit
+from cohere_compass.models.documents import AssetType
 
 
 class VisualElement(BaseModel):
@@ -56,8 +56,6 @@ class RetrievedChunk(BaseModel):
     content: dict[str, Any]
     origin: dict[str, Any] | None = None
     assets_info: list[AssetInfo] | None = None
-    # The chunk's security label (data governance), tag id -> value ids; None for an unlabelled chunk.
-    governance: dict[str, list[str]] | None = None
 
 
 class RelevantSpan(BaseModel):
@@ -177,7 +175,6 @@ class SearchInput(BaseModel):
     top_k: int
     filters: list[SearchFilter] | None = None
     rerank_model: str | None = None
-    governance: GovernancePermit | None = None
     group_scopes: list[str] | None = None
     relevant_spans: RelevantSpansInput | None = None
 
@@ -196,7 +193,6 @@ class DirectSearchInput(BaseModel):
     size: int
     sort_by: list[SortBy] | None = None
     scroll: str | None = None
-    governance: GovernancePermit | None = None
     group_scopes: list[str] | None = None
 
 
@@ -205,7 +201,6 @@ class DirectSearchScrollInput(BaseModel):
 
     scroll_id: str
     scroll: str
-    governance: GovernancePermit | None = None
 
 
 class DirectSearchResponse(BaseModel):
@@ -222,7 +217,6 @@ class CountInput(BaseModel):
     group_by: str | None = None
     group_size: int = 100
     group_scopes: list[str] | None = None
-    governance: GovernancePermit | None = None
 
 
 class CountBucket(BaseModel):
@@ -265,3 +259,15 @@ class CountResponse(BaseModel):
     chunk_count: int = Field(description="Number of matching chunks. Exact.")
     document_count: int = Field(description="Estimated number of documents the matching chunks belong to.")
     group_by: CountGroup | None = Field(default=None, description="Counts per value, when group_by is set.")
+
+
+def group_scopes_query(group_scopes: list[str] | None) -> dict[str, list[str]]:
+    """
+    ``group_scopes`` as a read-by-id route's query parameters; none when not given.
+
+    An empty list raises ``ValueError``: a query string can't carry it, so it would
+    read with the caller's own groups instead of none.
+    """
+    if group_scopes == []:
+        raise ValueError("group_scopes must name at least one group")
+    return {} if group_scopes is None else {"group_scopes": group_scopes}

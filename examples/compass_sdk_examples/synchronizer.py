@@ -51,7 +51,12 @@ and lets Atlas keep the index in sync. The typical flow is:
     subparsers.add_parser("list", help="List all synchronizers for the index")
     subparsers.add_parser("delete", help="Delete a synchronizer")
     subparsers.add_parser("auth-url", help="Get the OAuth authorization URL")
-    subparsers.add_parser("sync", help="Start a sync job")
+    sync_parser = subparsers.add_parser("sync", help="Start a sync job")
+    sync_parser.add_argument(
+        "--redrive-unprocessable",
+        action="store_true",
+        help="Retry files that earlier syncs skipped as unprocessable.",
+    )
     subparsers.add_parser("status", help="Get cumulative sync status")
 
     return parser.parse_args()
@@ -118,7 +123,11 @@ def main():
         print(oauth.auth_url)
 
     elif args.action == "sync":
-        client.start_sync(index_name=index_name, synchronizer_name=_require_name(args))
+        client.start_sync(
+            index_name=index_name,
+            synchronizer_name=_require_name(args),
+            redrive_unprocessable=args.redrive_unprocessable,
+        )
         print("Sync job started.")
 
     elif args.action == "status":
