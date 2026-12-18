@@ -142,6 +142,14 @@ class SearchFilter(BaseModel):
         LT_EQ = "$lte"
         GT_EQ = "$gte"
         WORD_MATCH = "$wordMatch"
+        """Matches text that holds any of the value's words, in any order; one filter per word requires every word."""
+        PHRASE_MATCH = "$phraseMatch"
+        """
+        Matches the value's words next to each other, in order; the value is a non-empty string.
+
+        The field's analyzer decides what counts as a word: on an ``english``-analyzed field, words are stemmed and
+        a stopword such as "was" matches any word. Compass servers that predate this filter reject it with a 422.
+        """
 
     field: str
     type: FilterType
