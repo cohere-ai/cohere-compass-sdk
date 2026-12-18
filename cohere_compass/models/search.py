@@ -142,6 +142,9 @@ class SearchFilter(BaseModel):
         LT_EQ = "$lte"
         GT_EQ = "$gte"
         WORD_MATCH = "$wordMatch"
+        """Matches text that holds any of the value's words, in any order."""
+        PHRASE_MATCH = "$phraseMatch"
+        """Matches the value's words next to each other, in order; Compass v0.125.0 and earlier reject it."""
 
     field: str
     type: FilterType

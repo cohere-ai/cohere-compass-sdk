@@ -1794,6 +1794,18 @@ def test_search_filter_neq_serialization():
     }
 
 
+def test_search_filter_phrase_match_serialization():
+    search_filter = SearchFilter(
+        field="content.text", type=SearchFilter.FilterType.PHRASE_MATCH, value="archive was relocated"
+    )
+
+    assert search_filter.model_dump(mode="json") == {
+        "field": "content.text",
+        "type": "$phraseMatch",
+        "value": "archive was relocated",
+    }
+
+
 # Test edge cases and validation
 @respx.mock
 def test_empty_query_search(client: CompassClient, respx_mock: MockRouter):
