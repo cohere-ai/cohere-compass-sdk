@@ -1035,7 +1035,10 @@ class CompassAsyncClient:
         :param document_id: the id of the document
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
-            documents are excluded. If not provided, the read uses the caller's own groups.
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1760,7 +1763,10 @@ class CompassAsyncClient:
         :param asset_id: the id of the asset
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
-            documents are excluded. If not provided, the read uses the caller's own groups.
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1816,7 +1822,10 @@ class CompassAsyncClient:
             and asset_id pairs.
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
-            documents are excluded. If not provided, the read uses the caller's own groups.
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2111,7 +2120,10 @@ class CompassAsyncClient:
         :param y1: the y coordinate of the bottom right corner of the bounding box
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
-            documents are excluded. If not provided, the read uses the caller's own groups.
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2167,7 +2179,10 @@ class CompassAsyncClient:
         :param end_time: end time in seconds for the clip
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
-            documents are excluded. If not provided, the read uses the caller's own groups.
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
