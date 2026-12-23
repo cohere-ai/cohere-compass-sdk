@@ -63,10 +63,6 @@ from cohere_compass.models import (
     DirectSearchResponse,
     DirectSearchScrollInput,
     Document,
-    GovernanceChange,
-    GovernancePermit,
-    GovernanceReceipt,
-    GovernanceStep,
     ParseableDocument,
     PutDocumentsInput,
     RelevantSpansInput,
@@ -95,7 +91,6 @@ from cohere_compass.models.documents import (
     UploadDocumentsStatus,
     UploadFilePresignedUrlRequest,
     UploadFilePresignedUrlResponse,
-    permit_query,
 )
 from cohere_compass.models.indexes import (
     IndexDetails,
@@ -104,13 +99,14 @@ from cohere_compass.models.indexes import (
     ListIndexesResponse,
     RetentionPolicy,
 )
-from cohere_compass.models.search import GetDocumentResponse, RetrievedDocument, SortBy
+from cohere_compass.models.search import GetDocumentResponse, RetrievedDocument, SortBy, group_scopes_query
 from cohere_compass.models.synchronizers import (
     DataOriginResponse,
     GetLatestSyncJobResponse,
     GetSyncStatusResponse,
     ListSynchronizerResponse,
     OAuthResponse,
+    StartSyncRequest,
     SynchronizerResponse,
     TreeRequest,
     TreeResponse,
@@ -801,6 +797,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         synchronizer_name: str,
+        redrive_unprocessable: bool = False,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -810,6 +807,9 @@ class CompassAsyncClient:
 
         :param index_name: The index the synchronizer feeds.
         :param synchronizer_name: The synchronizer name.
+        :param redrive_unprocessable: Retry files that earlier syncs skipped as
+            unprocessable (too large, unsupported type, hidden, or rejected during
+            ingestion). A file that is still unprocessable is skipped again.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -825,6 +825,7 @@ class CompassAsyncClient:
             api_name="start_sync",
             index_name=index_name,
             synchronizer_name=synchronizer_name,
+            data=StartSyncRequest(redrive_unprocessable=True) if redrive_unprocessable else None,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1022,7 +1023,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         document_id: str,
-        permit: GovernancePermit | None = None,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1032,7 +1033,12 @@ class CompassAsyncClient:
 
         :param index_name: the name of the index
         :param document_id: the id of the document
-        :param permit: a governance permit; Compass returns only what it allows.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1046,7 +1052,7 @@ class CompassAsyncClient:
             api_name="get_document",
             document_id=document_id,
             index_name=index_name,
-            query_params=permit_query(permit),
+            query_params=group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1116,42 +1122,6 @@ class CompassAsyncClient:
             timeout=timeout,
         )
 
-    async def set_document_governance(
-        self,
-        *,
-        index_name: str,
-        document_id: str,
-        governance: GovernanceStep,
-        max_retries: int | None = None,
-        retry_wait: timedelta | None = None,
-        timeout: timedelta | None = None,
-    ) -> GovernanceReceipt:
-        """
-        Advance a saved governance change and return its matching copy receipt.
-
-        :param index_name: The name of the index containing the document.
-        :param document_id: The ID of the document to relabel.
-        :param governance: a current actor credential, saved change and requested phase.
-        :param max_retries: Maximum number of retries for failed requests. If not
-            provided, the default from the client will be used.
-        :param retry_wait: Time to wait between retries. If not provided, the default
-            from the client will be used.
-        :param timeout: Request timeout duration. If not provided, the default from the
-            client will be used.
-
-        """
-        governance = GovernanceStep.model_validate(governance)
-        result = await self._send_request(
-            api_name="set_document_governance",
-            document_id=document_id,
-            data=governance,
-            index_name=index_name,
-            max_retries=max_retries,
-            retry_wait=retry_wait,
-            timeout=timeout,
-        )
-        return GovernanceReceipt.for_step(result.result, governance)
-
     async def insert_doc(
         self,
         *,
@@ -1159,7 +1129,6 @@ class CompassAsyncClient:
         doc: CompassDocument,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1172,7 +1141,6 @@ class CompassAsyncClient:
         :param authorized_groups: Optional list of groups authorized to access this
             document.
         :param merge_groups_on_conflict: Whether to merge groups on conflict.
-        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1186,7 +1154,6 @@ class CompassAsyncClient:
             docs=[doc],
             authorized_groups=authorized_groups,
             merge_groups_on_conflict=merge_groups_on_conflict,
-            governance=governance,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1204,7 +1171,6 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1227,7 +1193,6 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1256,7 +1221,6 @@ class CompassAsyncClient:
                 documents=[doc],
                 authorized_groups=authorized_groups,
                 merge_groups_on_conflict=merge_groups_on_conflict,
-                governance=governance,
             ),
             index_name=index_name,
             max_retries=max_retries,
@@ -1278,7 +1242,6 @@ class CompassAsyncClient:
         content_type: ContentTypeEnum | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1303,7 +1266,6 @@ class CompassAsyncClient:
             document public.
         :param merge_groups_on_conflict: Allows combining authorized group field
           when document already exists, and Document Level Security is enabled.
-        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1330,7 +1292,6 @@ class CompassAsyncClient:
                 documents=[doc],
                 authorized_groups=authorized_groups,
                 merge_groups_on_conflict=merge_groups_on_conflict,
-                governance=governance,
             ),
             index_name=index_name,
             max_retries=max_retries,
@@ -1514,7 +1475,6 @@ class CompassAsyncClient:
         num_jobs: int | None = None,
         authorized_groups: list[str] | None = None,
         merge_groups_on_conflict: bool = False,
-        governance: GovernanceChange | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1537,7 +1497,6 @@ class CompassAsyncClient:
             documents public
         :param merge_groups_on_conflict: when doc level security enable, allow upserting
             documents with static groups
-        :param governance: the saved change creating the document.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1558,7 +1517,6 @@ class CompassAsyncClient:
                 documents=[input_doc for _, input_doc in request_data],
                 authorized_groups=authorized_groups,
                 merge_groups_on_conflict=merge_groups_on_conflict,
-                governance=governance,
             )
 
             # It could be that all documents have errors, in which case we should not
@@ -1640,7 +1598,6 @@ class CompassAsyncClient:
         top_k: int = 10,
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
-        permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
         relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
@@ -1656,7 +1613,6 @@ class CompassAsyncClient:
                 filters=filters,
                 rerank_model=rerank_model,
                 group_scopes=group_scopes,
-                governance=permit,
                 relevant_spans=relevant_spans,
             ),
             max_retries=max_retries,
@@ -1672,7 +1628,6 @@ class CompassAsyncClient:
         top_k: int = 10,
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
-        permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
         relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
@@ -1687,7 +1642,6 @@ class CompassAsyncClient:
         :param top_k: the number of documents to return
         :param filters: the search filters to apply
         :param rerank_model: the model to use for reranking the results
-        :param permit: a governance permit; Compass returns only what it allows.
         :param group_scopes: 1 to 2,000 Compass group names, each exactly as it appears
             in documents' ``authorized_groups``, that narrow document-level security for
             this search. Only the scopes the caller holds are applied; the others are
@@ -1719,7 +1673,6 @@ class CompassAsyncClient:
             top_k=top_k,
             filters=filters,
             rerank_model=rerank_model,
-            permit=permit,
             group_scopes=group_scopes,
             relevant_spans=relevant_spans,
             max_retries=max_retries,
@@ -1737,7 +1690,6 @@ class CompassAsyncClient:
         top_k: int = 10,
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
-        permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
         relevant_spans: RelevantSpansInput | None = None,
         max_retries: int | None = None,
@@ -1752,7 +1704,6 @@ class CompassAsyncClient:
         :param top_k: the number of chunks to return
         :param filters: the search filters to apply
         :param rerank_model: the model to use for reranking the results
-        :param permit: a governance permit; Compass returns only what it allows.
         :param group_scopes: 1 to 2,000 Compass group names, each exactly as it appears
             in documents' ``authorized_groups``, that narrow document-level security for
             this search. Only the scopes the caller holds are applied; the others are
@@ -1784,7 +1735,6 @@ class CompassAsyncClient:
             top_k=top_k,
             filters=filters,
             rerank_model=rerank_model,
-            permit=permit,
             group_scopes=group_scopes,
             relevant_spans=relevant_spans,
             max_retries=max_retries,
@@ -1800,7 +1750,7 @@ class CompassAsyncClient:
         index_name: str,
         document_id: str,
         asset_id: str,
-        permit: GovernancePermit | None = None,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1811,7 +1761,12 @@ class CompassAsyncClient:
         :param index_name: the name of the index
         :param document_id: the id of the document
         :param asset_id: the id of the asset
-        :param permit: a governance permit; Compass returns only what it allows.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1837,7 +1792,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
-            query_params=permit_query(permit),
+            query_params=group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1850,6 +1805,7 @@ class CompassAsyncClient:
         *,
         index_name: str,
         assets: list[AssetPresignedUrlRequest],
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1864,6 +1820,12 @@ class CompassAsyncClient:
         :param index_name: the name of the index
         :param assets: list of AssetPresignedUrlRequest objects containing document_id
             and asset_id pairs.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1881,7 +1843,7 @@ class CompassAsyncClient:
             CompassClientError: if the request body is malformed.
 
         """
-        request_data = GetAssetPresignedUrlsRequest(assets=assets)
+        request_data = GetAssetPresignedUrlsRequest(assets=assets, group_scopes=group_scopes)
 
         result = await self._send_request(
             api_name="get_asset_presigned_urls",
@@ -1938,7 +1900,6 @@ class CompassAsyncClient:
         sort_by: list[SortBy] | None = None,
         size: int = 100,
         scroll: str | None = None,
-        permit: GovernancePermit | None = None,
         group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
@@ -1952,7 +1913,6 @@ class CompassAsyncClient:
         :pram sort_by: the sort by criteria
         :pram size: the number of results to return
         :pram scroll: the scroll duration (e.g. "1m" for 1 minute)
-        :param permit: a governance permit; Compass returns only what it allows.
         :param group_scopes: 1 to 2,000 Compass group names, each exactly as it appears
             in documents' ``authorized_groups``, that narrow document-level security for
             this search. Only the scopes the caller holds are applied; the others are
@@ -1974,9 +1934,7 @@ class CompassAsyncClient:
             DirectSearchResponse object containing the direct search results
 
         """
-        data = DirectSearchInput(
-            query=query, size=size, scroll=scroll, sort_by=sort_by, governance=permit, group_scopes=group_scopes
-        )
+        data = DirectSearchInput(query=query, size=size, scroll=scroll, sort_by=sort_by, group_scopes=group_scopes)
 
         result = await self._send_request(
             api_name="direct_search",
@@ -1995,7 +1953,6 @@ class CompassAsyncClient:
         index_name: str,
         scroll_id: str,
         scroll: str = "1m",
-        permit: GovernancePermit | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2006,7 +1963,6 @@ class CompassAsyncClient:
         :param scroll_id: the scroll ID from a previous direct_search call
         :param index_name: the name of the index same as used in direct_search
         :param scroll: the scroll duration (e.g. "1m" for 1 minute)
-        :param permit: a governance permit; Compass returns only what it allows.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2018,7 +1974,7 @@ class CompassAsyncClient:
             DirectSearchResponse object containing the next batch of search results
 
         """
-        data = DirectSearchScrollInput(scroll_id=scroll_id, scroll=scroll, governance=permit)
+        data = DirectSearchScrollInput(scroll_id=scroll_id, scroll=scroll)
         result = await self._send_request(
             api_name="direct_search_scroll",
             index_name=index_name,
@@ -2038,7 +1994,6 @@ class CompassAsyncClient:
         group_by: str | None = None,
         group_size: int = 100,
         group_scopes: list[str] | None = None,
-        permit: GovernancePermit | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2071,7 +2026,6 @@ class CompassAsyncClient:
             dropped silently, and public documents are excluded. Raises
             ``CompassAuthError`` (HTTP 403) when the caller holds none of them. If not
             provided, the count uses the caller's own groups plus public documents.
-        :param permit: a governance permit; Compass counts only what it allows.
         :param max_retries: Maximum number of attempts. Defaults to 1 rather than the
             client's default, because a retry runs the whole count again while OpenSearch
             may still be running the first one.
@@ -2091,9 +2045,7 @@ class CompassAsyncClient:
             memory is full.
 
         """
-        data = CountInput(
-            query=query, group_by=group_by, group_size=group_size, group_scopes=group_scopes, governance=permit
-        )
+        data = CountInput(query=query, group_by=group_by, group_size=group_size, group_scopes=group_scopes)
 
         result = await self._send_request(
             api_name="count",
@@ -2151,7 +2103,7 @@ class CompassAsyncClient:
         y0: int,
         x1: int,
         y1: int,
-        permit: GovernancePermit | None = None,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2166,7 +2118,12 @@ class CompassAsyncClient:
         :param y0: the y coordinate of the top left corner of the bounding box
         :param x1: the x coordinate of the bottom right corner of the bounding box
         :param y1: the y coordinate of the bottom right corner of the bounding box
-        :param permit: a governance permit; Compass returns only what it allows.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2187,7 +2144,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
-            query_params={"x0": x0, "y0": y0, "x1": x1, "y1": y1, **permit_query(permit)},
+            query_params={"x0": x0, "y0": y0, "x1": x1, "y1": y1} | group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -2203,7 +2160,7 @@ class CompassAsyncClient:
         asset_id: str,
         start_time: float,
         end_time: float,
-        permit: GovernancePermit | None = None,
+        group_scopes: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -2220,7 +2177,12 @@ class CompassAsyncClient:
         :param asset_id: the id of the asset
         :param start_time: start time in seconds for the clip
         :param end_time: end time in seconds for the clip
-        :param permit: a governance permit; Compass returns only what it allows.
+        :param group_scopes: Compass group names that narrow document-level security
+            for this read, as on search: only the ones the caller holds apply, and public
+            documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
+            holds none of them. If not provided, the read uses the caller's own groups plus
+            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
+            older servers ignore it and read unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2243,7 +2205,7 @@ class CompassAsyncClient:
             index_name=index_name,
             document_id=document_id,
             asset_id=asset_id,
-            query_params={"start_time": start_time, "end_time": end_time, **permit_query(permit)},
+            query_params={"start_time": start_time, "end_time": end_time} | group_scopes_query(group_scopes),
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,

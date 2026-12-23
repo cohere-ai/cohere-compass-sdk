@@ -24,9 +24,6 @@ from cohere_compass.exceptions import (
 )
 from cohere_compass.models import (
     CompassDocument,
-    GovernanceChange,
-    GovernancePermit,
-    GovernanceStep,
     SearchFilter,
 )
 from cohere_compass.models.config import (
@@ -1436,6 +1433,76 @@ def test_search_without_group_scopes_omits_them_from_body(
     assert "group_scopes" not in json.loads(route.calls.last.request.content)
 
 
+GROUP_SCOPED_READS = [
+    pytest.param("get_document", {"document_id": "d"}, "documents/d", id="get_document"),
+    pytest.param("get_document_asset", {"document_id": "d", "asset_id": "a"}, "documents/d/assets/a", id="asset"),
+    pytest.param(
+        "get_visual_element",
+        {"document_id": "d", "asset_id": "a", "x0": 0, "y0": 0, "x1": 1, "y1": 1},
+        "documents/d/assets/a",
+        id="visual_element",
+    ),
+    pytest.param(
+        "get_media_clip",
+        {"document_id": "d", "asset_id": "a", "start_time": 0, "end_time": 1},
+        "documents/d/assets/a",
+        id="media_clip",
+    ),
+]
+DOCUMENT_JSON: dict[str, Any] = {
+    "document": {"document_id": "d", "path": "p", "parent_document_id": "d", "content": {}, "chunks": []}
+}
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+@pytest.mark.parametrize("group_scopes", [["group-b", "group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_reads_by_id_send_group_scopes_in_query(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    kwargs: dict[str, Any],
+    path: str,
+    group_scopes: list[str] | None,
+):
+    """Reads by id send each scope as a group_scopes query parameter, and none without them."""
+    route = respx_mock.get(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json=DOCUMENT_JSON)
+    )
+
+    getattr(client, method_name)(index_name="test_index", group_scopes=group_scopes, **kwargs)
+
+    assert route.calls.last.request.url.params.get_list("group_scopes") == (group_scopes or [])
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+def test_reads_by_id_refuse_empty_group_scopes(
+    client: CompassClient, method_name: str, kwargs: dict[str, Any], path: str
+):
+    """An empty list can't be sent in a query string, so it is refused rather than read unscoped."""
+    with pytest.raises(ValueError, match="at least one group"):
+        getattr(client, method_name)(index_name="test_index", group_scopes=[], **kwargs)
+
+
+@pytest.mark.parametrize("group_scopes", [["group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_presigned_urls_send_group_scopes_in_body(
+    client: CompassClient, respx_mock: MockRouter, group_scopes: list[str] | None
+):
+    """Presigned URL requests carry group_scopes in the body, and leave it out without them."""
+    route = respx_mock.post("http://test.com/v1/indexes/test_index/assets/_presigned_urls").mock(
+        return_value=httpx.Response(200, json={"asset_urls": []})
+    )
+
+    client.get_asset_presigned_urls(
+        index_name="test_index",
+        assets=[AssetPresignedUrlRequest(document_id="d", asset_id=uuid.uuid4())],
+        group_scopes=group_scopes,
+    )
+
+    assert json.loads(route.calls.last.request.content).get("group_scopes") == group_scopes
+
+
 RERANKED_SEARCHES = [
     pytest.param("search_documents", "documents/_search", id="search_documents"),
     pytest.param("search_chunks", "documents/_search_chunks", id="search_chunks"),
@@ -2357,14 +2424,29 @@ def test_get_synchronizer_oauth_url(client: CompassClient):
     assert result.auth_url == "https://idp.example.com/authorize?x=1"
 
 
+@respx.mock
+def test_start_sync(client: CompassClient, respx_mock: MockRouter):
+    route = respx_mock.post("http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync").mock(
+        return_value=httpx.Response(200, json=_SYNCHRONIZER_BODY)
+    )
+    result = client.start_sync(index_name="test_index", synchronizer_name="test_sync")
+    assert result.name == "test_sync"
+    assert route.calls.last.request.content == b""
+
+
 @mock_endpoint(
     "POST",
     "http://test.com/v1/indexes/test_index/synchronizers/test_sync/sync",
     200,
     response_body=_SYNCHRONIZER_BODY,
+    expected_request_body={"redrive_unprocessable": True},
 )
-def test_start_sync(client: CompassClient):
-    result = client.start_sync(index_name="test_index", synchronizer_name="test_sync")
+def test_start_sync_redrive_unprocessable(client: CompassClient):
+    result = client.start_sync(
+        index_name="test_index",
+        synchronizer_name="test_sync",
+        redrive_unprocessable=True,
+    )
     assert result.name == "test_sync"
 
 
@@ -2422,92 +2504,3 @@ def test_upsert_synchronizer_409_propagated_to_caller(client: CompassClient, res
             synchronizer_name="test_sync",
             synchronizer=UpsertSynchronizerRequest(data_origin_id="onedrive"),
         )
-
-
-_PERMIT = GovernancePermit(permit_id=uuid.UUID(int=1), rule="visible")
-_CHANGE = GovernanceChange(id=uuid.UUID(int=37), resource="file:d", number=37, instruction_hash="a" * 64)
-_STEP = GovernanceStep(actor="recovery-token", change=_CHANGE, phase="apply")
-_GOVERNED: dict[str, Callable[[CompassClient, Any], Any]] = {
-    "search_documents": lambda c, p: c.search_documents(index_name="i", query="q", permit=p),
-    "search_chunks": lambda c, p: c.search_chunks(index_name="i", query="q", permit=p),
-    "direct_search": lambda c, p: c.direct_search(index_name="i", query={}, permit=p),
-    "direct_search_scroll": lambda c, p: c.direct_search_scroll(index_name="i", scroll_id="s", permit=p),
-    "count": lambda c, p: c.count(index_name="i", permit=p),
-    "get_document": lambda c, p: c.get_document(index_name="i", document_id="d", permit=p),
-    "get_document_asset": lambda c, p: c.get_document_asset(index_name="i", document_id="d", asset_id="a", permit=p),
-    "get_visual_element": lambda c, p: c.get_visual_element(
-        index_name="i", document_id="d", asset_id="a", x0=0, y0=0, x1=1, y1=1, permit=p
-    ),
-    "get_media_clip": lambda c, p: c.get_media_clip(
-        index_name="i", document_id="d", asset_id="a", start_time=0, end_time=1, permit=p
-    ),
-    "insert_docs": lambda c, w: c.insert_docs(index_name="i", docs=iter([CompassDocument()]), governance=w),
-    "upload_document": lambda c, w: c.upload_document(
-        index_name="i", filename="f.txt", filebytes=b"x", document_id="d", governance=w
-    ),
-    "upload_document_via_uuid": lambda c, w: c.upload_document_via_uuid(
-        index_name="i", filename="f.txt", file_data_uuid=uuid.uuid4(), document_id="d", governance=w
-    ),
-}
-
-
-@pytest.mark.parametrize(
-    ("call", "governance"),
-    [(name, None) for name in _GOVERNED]
-    + [(name, _CHANGE if name.startswith(("insert", "upload")) else _PERMIT) for name in _GOVERNED],
-)
-@respx.mock
-def test_governance(
-    client: CompassClient,
-    respx_mock: MockRouter,
-    call: str,
-    governance: GovernancePermit | GovernanceChange | None,
-):
-    route = respx_mock.route().mock(return_value=httpx.Response(400))
-    with pytest.raises(CompassError):
-        _GOVERNED[call](client, governance)
-    request = route.calls.last.request
-    if request.method == "GET":
-        query = {k: v for k, v in request.url.params.items() if k.startswith("permit")}
-        assert query == ({"permit_id": str(_PERMIT.permit_id), "permit_rule": "visible"} if governance else {})
-    else:
-        body = json.loads(request.content)
-        assert body.get("governance") == (governance.model_dump(mode="json", exclude_none=True) if governance else None)
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        (None, None),
-        ("id", str(uuid.UUID(int=38))),
-        ("resource", "file:other"),
-        ("number", 38),
-        ("instruction_hash", "b" * 64),
-        ("phase", "publish"),
-        ("copies", 0),
-        ("change", None),
-    ],
-)
-@respx.mock
-def test_set_document_governance(client: CompassClient, respx_mock: MockRouter, field: str | None, value: Any):
-    body: dict[str, Any] = {"change": _CHANGE.model_dump(mode="json"), "phase": "apply", "copies": 2}
-    if field:
-        (body if field in body else body["change"])[field] = value
-    route = respx_mock.post("http://test.com/v1/indexes/i/documents/d/_change").mock(
-        return_value=httpx.Response(200, json=body)
-    )
-    if field:
-        with pytest.raises(ValueError):
-            client.set_document_governance(index_name="i", document_id="d", governance=_STEP)
-    else:
-        receipt = client.set_document_governance(index_name="i", document_id="d", governance=_STEP)
-        assert receipt.change == _CHANGE and receipt.phase == "apply" and receipt.copies == 2
-    assert json.loads(route.calls.last.request.content) == _STEP.model_dump(mode="json")
-
-
-@respx.mock
-def test_set_document_governance_requires_change_before_request(client: CompassClient, respx_mock: MockRouter):
-    route = respx_mock.route().mock(return_value=httpx.Response(200, json={}))
-    with pytest.raises(ValidationError):
-        client.set_document_governance(index_name="i", document_id="d", governance=cast(GovernanceStep, _CHANGE))
-    assert not route.called
