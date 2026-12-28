@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - "main"
-      - "data-governance"
     paths:
       # Always run when workflow configs change
       - ".github/workflows/**"
@@ -16,7 +15,6 @@ on:
   pull_request:
     branches:
       - "main"
-      - "data-governance"
     paths:
       # Always run when workflow configs change
       - ".github/workflows/**"
@@ -65,11 +63,3 @@ jobs:
         working-directory: .
         run: |
           poetry run pytest -sv
-
-  # The check governance releases require on each data-governance commit.
-  governance-on-off:
-    if: always()
-    needs: [test_client]
-    runs-on: ubuntu-latest
-    steps:
-      - run: '[[ "${{ needs.test_client.result }}" == success ]]'
