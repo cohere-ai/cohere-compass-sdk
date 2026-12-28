@@ -1476,12 +1476,13 @@ def test_reads_by_id_send_group_scopes_in_query(
 
 
 @pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+@pytest.mark.parametrize("empty", [[], ()], ids=["list", "tuple"])
 def test_reads_by_id_refuse_empty_group_scopes(
-    client: CompassClient, method_name: str, kwargs: dict[str, Any], path: str
+    client: CompassClient, method_name: str, kwargs: dict[str, Any], path: str, empty: Any
 ):
     """An empty list can't be sent in a query string, so it is refused rather than read unscoped."""
     with pytest.raises(ValueError, match="at least one group"):
-        getattr(client, method_name)(index_name="test_index", group_scopes=[], **kwargs)
+        getattr(client, method_name)(index_name="test_index", group_scopes=empty, **kwargs)
 
 
 @pytest.mark.parametrize("group_scopes", [["group-a"], None], ids=["scopes", "none"])
@@ -1500,7 +1501,7 @@ def test_presigned_urls_send_group_scopes_in_body(
         group_scopes=group_scopes,
     )
 
-    assert json.loads(route.calls.last.request.content).get("group_scopes") == group_scopes
+    assert json.loads(route.calls.last.request.content).get("group_scopes", "absent") == (group_scopes or "absent")
 
 
 RERANKED_SEARCHES = [
@@ -1679,7 +1680,7 @@ def test_update_group_authorization(client: CompassClient, respx_mock: MockRoute
 def test_authentication_error_401(client: CompassClient, respx_mock: MockRouter):
     respx_mock.get("http://test.com/v1/indexes").mock(return_value=httpx.Response(401, json={"error": "Unauthorized"}))
 
-    with pytest.raises(CompassAuthError, match=r"Unauthorized. Please check your bearer token."):
+    with pytest.raises(CompassAuthError, match=r"Not authorized \(401\): .*Unauthorized"):
         client.list_indexes()
 
 

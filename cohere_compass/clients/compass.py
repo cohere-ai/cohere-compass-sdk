@@ -347,7 +347,8 @@ class CompassClient:
             DEFAULT_COMPASS_CLIENT_TIMEOUT.
         :param httpx_client: The httpx client to use for making requests. If not
             provided, a new httpx client will be created with the timeout set when
-            creating the client.
+            creating the client. Where Compass requires a signed group token on reads,
+            pass a client whose request hook adds its header.
 
         :raises: ValueError: If max_retries is negative or retry_wait is negative.
         """
@@ -1242,7 +1243,8 @@ class CompassClient:
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
             holds none of them. If not provided, the read uses the caller's own groups plus
             public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped.
+            older servers ignore it and read unscoped. The names travel in the URL, so keep
+            the list well under 16 KB in total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1963,7 +1965,8 @@ class CompassClient:
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
             holds none of them. If not provided, the read uses the caller's own groups plus
             public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped.
+            older servers ignore it and read unscoped. The names travel in the URL, so keep
+            the list well under 16 KB in total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2152,6 +2155,10 @@ class CompassClient:
         """
         Continue a search using a scroll ID from a previous direct_search call.
 
+        A page can be empty before the scroll ends, and Compass doesn't mark the end.
+        Where Compass requires a signed group token, each page needs one with the same
+        rules as the first, or it fails with HTTP 403.
+
         :param scroll_id: the scroll ID from a previous direct_search call
         :param index_name: the name of the index same as used in direct_search
         :param scroll: the scroll duration (e.g. "1m" for 1 minute)
@@ -2318,7 +2325,8 @@ class CompassClient:
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
             holds none of them. If not provided, the read uses the caller's own groups plus
             public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped.
+            older servers ignore it and read unscoped. The names travel in the URL, so keep
+            the list well under 16 KB in total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2377,7 +2385,8 @@ class CompassClient:
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
             holds none of them. If not provided, the read uses the caller's own groups plus
             public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped.
+            older servers ignore it and read unscoped. The names travel in the URL, so keep
+            the list well under 16 KB in total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default

@@ -219,7 +219,7 @@ def handle_httpx_exceptions():
             retry_after = _parse_retry_after(exc.response.headers.get("retry-after"))
 
             if status in (401, 403):
-                msg = "Unauthorized. Please check your bearer token."
+                msg = f"Not authorized ({status}): {body_text}"
                 raise CompassAuthError(msg, status, retry_after) from exc
 
             elif 400 <= status < 500:

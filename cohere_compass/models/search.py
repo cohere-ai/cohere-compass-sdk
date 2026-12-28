@@ -268,6 +268,8 @@ def group_scopes_query(group_scopes: list[str] | None) -> dict[str, list[str]]:
     An empty list raises ``ValueError``: a query string can't carry it, so it would
     read with the caller's own groups instead of none.
     """
-    if group_scopes == []:
+    if group_scopes is None:
+        return {}
+    if not group_scopes:
         raise ValueError("group_scopes must name at least one group")
-    return {} if group_scopes is None else {"group_scopes": group_scopes}
+    return {"group_scopes": group_scopes}
