@@ -467,6 +467,7 @@ class GetAssetPresignedUrlsRequest(BaseModel):
     """A model for the input of a call to get_asset_presigned_urls API."""
 
     assets: list[AssetPresignedUrlRequest]
+    group_scopes: list[str] | None = None
 
 
 class AssetPresignedUrlDetails(BaseModel):

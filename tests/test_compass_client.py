@@ -1433,6 +1433,77 @@ def test_search_without_group_scopes_omits_them_from_body(
     assert "group_scopes" not in json.loads(route.calls.last.request.content)
 
 
+GROUP_SCOPED_READS = [
+    pytest.param("get_document", {"document_id": "d"}, "documents/d", id="get_document"),
+    pytest.param("get_document_asset", {"document_id": "d", "asset_id": "a"}, "documents/d/assets/a", id="asset"),
+    pytest.param(
+        "get_visual_element",
+        {"document_id": "d", "asset_id": "a", "x0": 0, "y0": 0, "x1": 1, "y1": 1},
+        "documents/d/assets/a",
+        id="visual_element",
+    ),
+    pytest.param(
+        "get_media_clip",
+        {"document_id": "d", "asset_id": "a", "start_time": 0, "end_time": 1},
+        "documents/d/assets/a",
+        id="media_clip",
+    ),
+]
+DOCUMENT_JSON: dict[str, Any] = {
+    "document": {"document_id": "d", "path": "p", "parent_document_id": "d", "content": {}, "chunks": []}
+}
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+@pytest.mark.parametrize("group_scopes", [["group-b", "group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_reads_by_id_send_group_scopes_in_query(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    kwargs: dict[str, Any],
+    path: str,
+    group_scopes: list[str] | None,
+):
+    """Reads by id send each scope as a group_scopes query parameter, and none without them."""
+    route = respx_mock.get(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json=DOCUMENT_JSON)
+    )
+
+    getattr(client, method_name)(index_name="test_index", group_scopes=group_scopes, **kwargs)
+
+    assert route.calls.last.request.url.params.get_list("group_scopes") == (group_scopes or [])
+
+
+@pytest.mark.parametrize(("method_name", "kwargs", "path"), GROUP_SCOPED_READS)
+@pytest.mark.parametrize("empty", [[], ()], ids=["list", "tuple"])
+def test_reads_by_id_refuse_empty_group_scopes(
+    client: CompassClient, method_name: str, kwargs: dict[str, Any], path: str, empty: Any
+):
+    """An empty list can't be sent in a query string, so it is refused rather than read unscoped."""
+    with pytest.raises(ValueError, match="at least one group"):
+        getattr(client, method_name)(index_name="test_index", group_scopes=empty, **kwargs)
+
+
+@pytest.mark.parametrize("group_scopes", [["group-a"], None], ids=["scopes", "none"])
+@respx.mock
+def test_presigned_urls_send_group_scopes_in_body(
+    client: CompassClient, respx_mock: MockRouter, group_scopes: list[str] | None
+):
+    """Presigned URL requests carry group_scopes in the body, and leave it out without them."""
+    route = respx_mock.post("http://test.com/v1/indexes/test_index/assets/_presigned_urls").mock(
+        return_value=httpx.Response(200, json={"asset_urls": []})
+    )
+
+    client.get_asset_presigned_urls(
+        index_name="test_index",
+        assets=[AssetPresignedUrlRequest(document_id="d", asset_id=uuid.uuid4())],
+        group_scopes=group_scopes,
+    )
+
+    assert json.loads(route.calls.last.request.content).get("group_scopes", "absent") == (group_scopes or "absent")
+
+
 RERANKED_SEARCHES = [
     pytest.param("search_documents", "documents/_search", id="search_documents"),
     pytest.param("search_chunks", "documents/_search_chunks", id="search_chunks"),
@@ -1609,7 +1680,7 @@ def test_update_group_authorization(client: CompassClient, respx_mock: MockRoute
 def test_authentication_error_401(client: CompassClient, respx_mock: MockRouter):
     respx_mock.get("http://test.com/v1/indexes").mock(return_value=httpx.Response(401, json={"error": "Unauthorized"}))
 
-    with pytest.raises(CompassAuthError, match=r"Unauthorized. Please check your bearer token."):
+    with pytest.raises(CompassAuthError, match=r"Not authorized \(401\): .*Unauthorized"):
         client.list_indexes()
 
 

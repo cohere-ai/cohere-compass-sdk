@@ -263,3 +263,17 @@ class CountResponse(BaseModel):
     chunk_count: int = Field(description="Number of matching chunks. Exact.")
     document_count: int = Field(description="Estimated number of documents the matching chunks belong to.")
     group_by: CountGroup | None = Field(default=None, description="Counts per value, when group_by is set.")
+
+
+def group_scopes_query(group_scopes: list[str] | None) -> dict[str, list[str]]:
+    """
+    ``group_scopes`` as a read-by-id route's query parameters; none when not given.
+
+    An empty list raises ``ValueError``: a query string can't carry it, so it would
+    read with the caller's own groups instead of none.
+    """
+    if group_scopes is None:
+        return {}
+    if not group_scopes:
+        raise ValueError("group_scopes must name at least one group")
+    return {"group_scopes": group_scopes}
