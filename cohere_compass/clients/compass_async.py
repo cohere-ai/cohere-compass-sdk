@@ -1037,10 +1037,11 @@ class CompassAsyncClient:
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
-            holds none of them. If not provided, the read uses the caller's own groups plus
-            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped. The names travel in the URL, so keep
-            the list well under 16 KB in total. An empty list raises ``ValueError``.
+            holds none of them. If not provided, the read uses the caller's own groups
+            (SSO login can sync these from the identity provider's ``groups`` claim) plus
+            public documents. Older Compass servers ignore ``group_scopes`` and read
+            unscoped. The names travel in the URL, so keep the list well under 16 KB in
+            total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1769,10 +1770,11 @@ class CompassAsyncClient:
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
-            holds none of them. If not provided, the read uses the caller's own groups plus
-            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped. The names travel in the URL, so keep
-            the list well under 16 KB in total. An empty list raises ``ValueError``.
+            holds none of them. If not provided, the read uses the caller's own groups
+            (SSO login can sync these from the identity provider's ``groups`` claim) plus
+            public documents. Older Compass servers ignore ``group_scopes`` and read
+            unscoped. The names travel in the URL, so keep the list well under 16 KB in
+            total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1829,9 +1831,10 @@ class CompassAsyncClient:
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
-            holds none of them. If not provided, the read uses the caller's own groups plus
-            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped.
+            holds none of them. If not provided, the read uses the caller's own groups
+            (SSO login can sync these from the identity provider's ``groups`` claim) plus
+            public documents. Older Compass servers ignore ``group_scopes`` and read
+            unscoped.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2131,10 +2134,11 @@ class CompassAsyncClient:
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
-            holds none of them. If not provided, the read uses the caller's own groups plus
-            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped. The names travel in the URL, so keep
-            the list well under 16 KB in total. An empty list raises ``ValueError``.
+            holds none of them. If not provided, the read uses the caller's own groups
+            (SSO login can sync these from the identity provider's ``groups`` claim) plus
+            public documents. Older Compass servers ignore ``group_scopes`` and read
+            unscoped. The names travel in the URL, so keep the list well under 16 KB in
+            total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -2191,10 +2195,11 @@ class CompassAsyncClient:
         :param group_scopes: Compass group names that narrow document-level security
             for this read, as on search: only the ones the caller holds apply, and public
             documents are excluded. Raises ``CompassAuthError`` (HTTP 403) when the caller
-            holds none of them. If not provided, the read uses the caller's own groups plus
-            public documents. Requires Compass with cohere-ai/compass#4453 (unreleased);
-            older servers ignore it and read unscoped. The names travel in the URL, so keep
-            the list well under 16 KB in total. An empty list raises ``ValueError``.
+            holds none of them. If not provided, the read uses the caller's own groups
+            (SSO login can sync these from the identity provider's ``groups`` claim) plus
+            public documents. Older Compass servers ignore ``group_scopes`` and read
+            unscoped. The names travel in the URL, so keep the list well under 16 KB in
+            total. An empty list raises ``ValueError``.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
