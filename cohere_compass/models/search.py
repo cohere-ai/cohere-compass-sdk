@@ -133,6 +133,7 @@ class SearchInput(BaseModel):
     filters: list[SearchFilter] | None = None
     rerank_model: str | None = None
     group_scopes: list[str] | None = None
+    connection_ids: list[str] | None = None
 
 
 class SortBy(BaseModel):

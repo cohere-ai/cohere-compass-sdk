@@ -1581,6 +1581,7 @@ class CompassAsyncClient:
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
         group_scopes: list[str] | None = None,
+        connection_ids: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1589,7 +1590,12 @@ class CompassAsyncClient:
             api_name=api_name,
             index_name=index_name,
             data=SearchInput(
-                query=query, top_k=top_k, filters=filters, rerank_model=rerank_model, group_scopes=group_scopes
+                query=query,
+                top_k=top_k,
+                filters=filters,
+                rerank_model=rerank_model,
+                group_scopes=group_scopes,
+                connection_ids=connection_ids,
             ),
             max_retries=max_retries,
             retry_wait=retry_wait,
@@ -1605,6 +1611,7 @@ class CompassAsyncClient:
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
         group_scopes: list[str] | None = None,
+        connection_ids: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1624,6 +1631,8 @@ class CompassAsyncClient:
             ``CompassAuthError`` (HTTP 403) when the caller holds none of them. If not
             provided, the search uses the caller's own groups plus public documents.
             Requires Compass 0.118.0 or later; older servers ignore it.
+        :param connection_ids: connection IDs to restrict the search to. If not
+            provided, the search covers every connection.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1643,6 +1652,7 @@ class CompassAsyncClient:
             filters=filters,
             rerank_model=rerank_model,
             group_scopes=group_scopes,
+            connection_ids=connection_ids,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,
@@ -1659,6 +1669,7 @@ class CompassAsyncClient:
         filters: list[SearchFilter] | None = None,
         rerank_model: str | None = None,
         group_scopes: list[str] | None = None,
+        connection_ids: list[str] | None = None,
         max_retries: int | None = None,
         retry_wait: timedelta | None = None,
         timeout: timedelta | None = None,
@@ -1678,6 +1689,8 @@ class CompassAsyncClient:
             ``CompassAuthError`` (HTTP 403) when the caller holds none of them. If not
             provided, the search uses the caller's own groups plus public documents.
             Requires Compass 0.118.0 or later; older servers ignore it.
+        :param connection_ids: connection IDs to restrict the search to. If not
+            provided, the search covers every connection.
         :param max_retries: Maximum number of retries for failed requests. If not
             provided, the default from the client will be used.
         :param retry_wait: Time to wait between retries. If not provided, the default
@@ -1697,6 +1710,7 @@ class CompassAsyncClient:
             filters=filters,
             rerank_model=rerank_model,
             group_scopes=group_scopes,
+            connection_ids=connection_ids,
             max_retries=max_retries,
             retry_wait=retry_wait,
             timeout=timeout,

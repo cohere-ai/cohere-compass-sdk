@@ -1208,6 +1208,54 @@ def test_search_without_group_scopes_omits_them_from_body(
     assert "group_scopes" not in json.loads(route.calls.last.request.content)
 
 
+CONNECTION_ID_SCOPED_SEARCHES = [
+    pytest.param("search_documents", "documents/_search", id="search_documents"),
+    pytest.param("search_chunks", "documents/_search_chunks", id="search_chunks"),
+]
+
+
+@pytest.mark.parametrize(("method_name", "path"), CONNECTION_ID_SCOPED_SEARCHES)
+@pytest.mark.parametrize(
+    "connection_ids",
+    [["0d9f1d5e-6c0b-4f0e-9a52-3f2d8f1c7a10"], []],
+    ids=["ids", "empty"],
+)
+@respx.mock
+def test_search_with_connection_ids_sends_them_in_body(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    path: str,
+    connection_ids: list[str],
+):
+    """Searches send connection_ids as given, and an empty list is sent rather than dropped."""
+    route = respx_mock.post(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json={"hits": []})
+    )
+
+    getattr(client, method_name)(index_name="test_index", query="test query", connection_ids=connection_ids)
+
+    assert json.loads(route.calls.last.request.content)["connection_ids"] == connection_ids
+
+
+@pytest.mark.parametrize(("method_name", "path"), CONNECTION_ID_SCOPED_SEARCHES)
+@respx.mock
+def test_search_without_connection_ids_omits_them_from_body(
+    client: CompassClient,
+    respx_mock: MockRouter,
+    method_name: str,
+    path: str,
+):
+    """Searches with connection_ids=None leave the field out of the body, so the request is unchanged."""
+    route = respx_mock.post(f"http://test.com/v1/indexes/test_index/{path}").mock(
+        return_value=httpx.Response(200, json={"hits": []})
+    )
+
+    getattr(client, method_name)(index_name="test_index", query="test query", connection_ids=None)
+
+    assert "connection_ids" not in json.loads(route.calls.last.request.content)
+
+
 @respx.mock
 def test_update_group_authorization(client: CompassClient, respx_mock: MockRouter):
     route = respx_mock.post("http://test.com/v1/indexes/test_index/group_authorization").mock(
